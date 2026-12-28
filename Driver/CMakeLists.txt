@@ -36,10 +36,13 @@ set_target_properties(SideMic PROPERTIES
   MACOSX_BUNDLE_GUI_IDENTIFIER com.joshuabascos.sidemic.driver
   MACOSX_BUNDLE_SHORT_VERSION_STRING 1.0.0
   MACOSX_BUNDLE_COPYRIGHT "Copyright 2026 Joshua Bascos")
-# The libASPL licence ships inside the bundle. Signing comes after, so that it is sealed too.
+# The libASPL licence, and those of the Apple code inside it, ship in the bundle. Signing comes after, so that they are sealed too.
+set(ASPL_SOURCE ${CMAKE_CURRENT_BINARY_DIR}/libASPL-prefix/src/libASPL)
+set(DRIVER_RESOURCES ${CMAKE_CURRENT_BINARY_DIR}/SideMic.driver/Contents/Resources)
 add_custom_command(TARGET SideMic POST_BUILD VERBATIM
-  COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/libASPL-prefix/src/libASPL/LICENSE
-    ${CMAKE_CURRENT_BINARY_DIR}/SideMic.driver/Contents/Resources/libASPL-LICENSE.txt
+  COMMAND ${CMAKE_COMMAND} -E copy ${ASPL_SOURCE}/LICENSE ${DRIVER_RESOURCES}/libASPL-LICENSE.txt
+  COMMAND ${CMAKE_COMMAND} -E copy ${ASPL_SOURCE}/LICENSE.apple2012 ${DRIVER_RESOURCES}/libASPL-LICENSE.apple2012.txt
+  COMMAND ${CMAKE_COMMAND} -E copy ${ASPL_SOURCE}/LICENSE.apple2020 ${DRIVER_RESOURCES}/libASPL-LICENSE.apple2020.txt
   COMMAND codesign --force --options runtime -s "${CODESIGN_ID}" "${CMAKE_CURRENT_BINARY_DIR}/SideMic.driver")
 
 enable_testing()
