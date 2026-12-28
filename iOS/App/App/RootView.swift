@@ -29,7 +29,7 @@ struct RootView: View {
             UnreadablePairingView(retry: model.readPairing)
         } else if let pending = model.pendingPairing {
             PairConfirmView(
-                macName: pending.macName, replacing: model.pairing?.macName,
+                macName: pending.macName, replacing: model.pairing?.macName, fromLink: model.isPendingFromLink,
                 confirm: model.confirmPairing, cancel: model.cancelPairing)
         } else if let scan = model.scan {
             ScanView(
