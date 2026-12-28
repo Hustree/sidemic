@@ -5,6 +5,13 @@ import os
 /// It absorbs Wi-Fi jitter, converts the sample rate, and nudges playback speed by up to 0.5%
 /// so the iPhone and Mac clocks never drift apart over a long call.
 public final class PlayoutBuffer {
+    public struct Stats: Equatable, Sendable {
+        /// Times playback ran out of audio and went silent.
+        public var dropouts = 0
+        /// Times late audio was thrown away to catch up.
+        public var skips = 0
+    }
+
     private let lock = OSAllocatedUnfairLock()
     private let outputRate: Double
     private let targetSeconds: Double
@@ -15,6 +22,7 @@ public final class PlayoutBuffer {
     private var inputRate: Double
     private var smoothedFill = 0.0
     private var isPrimed = false
+    private var counts = Stats()
 
     public init(outputRate: Double = 48_000, targetSeconds: Double = 0.04, maxSeconds: Double = 0.2) {
         self.outputRate = outputRate
@@ -28,7 +36,15 @@ public final class PlayoutBuffer {
 
     public var bufferedSeconds: Double { lock.withLock { fill / inputRate } }
 
-    public func reset() { lock.withLock { resetLocked() } }
+    /// Counted since the last `reset`.
+    public var stats: Stats { lock.withLock { counts } }
+
+    public func reset() {
+        lock.withLock {
+            resetLocked()
+            counts = Stats()
+        }
+    }
 
     private func resetLocked() {
         writeIndex = 0
@@ -48,6 +64,8 @@ public final class PlayoutBuffer {
                 writeIndex += 1
             }
             if fill > maxSeconds * inputRate {
+                // Before playback starts nobody is listening, so nothing is lost.
+                if isPrimed { counts.skips += 1 }
                 readPosition = Double(writeIndex) - targetSeconds * inputRate
                 smoothedFill = fill
             }
@@ -74,6 +92,7 @@ public final class PlayoutBuffer {
                 guard base + 1 < writeIndex else {
                     (out + i).update(repeating: 0, count: count - i)
                     isPrimed = false
+                    counts.dropouts += 1
                     return
                 }
                 let a = ring[base & (ring.count - 1)], b = ring[(base + 1) & (ring.count - 1)]

@@ -5,6 +5,7 @@ final class FakeServer: MicServing {
     var onPacket: ((AudioPacket) -> Void)?
     var onConnectedChange: ((Bool) -> Void)?
     var onListenerError: ((String?) -> Void)?
+    var onEvent: ((MicServer.Event) -> Void)?
     let pairing: Pairing
     private(set) var isRunning = false
 
@@ -44,8 +45,45 @@ final class FakeHistory: PairingHistory {
     var hasConnected = false
 }
 
+final class FakeInput: SystemInputControlling {
+    var onChange: (() -> Void)?
+    var devices: Set<String> = ["Desk", "Headset", CoreAudioOutput.deviceUID]
+    private(set) var current: String? = "Desk"
+
+    func select(_ uid: String) -> Bool {
+        guard devices.contains(uid) else { return false }
+        current = uid
+        onChange?()
+        return true
+    }
+}
+
+final class FakeLog: EventLogging, @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [String] = []
+    var lines: [String] { lock.withLock { stored } }
+    func write(_ message: String) { lock.withLock { stored.append(message) } }
+}
+
+/// Settings that vanish with the test.
+func temporaryDefaults() -> UserDefaults {
+    let name = "sidemic.tests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: name)!
+    defaults.removePersistentDomain(forName: name)
+    return defaults
+}
+
+@MainActor
+func quietSwitcher() -> InputSwitcher {
+    InputSwitcher(input: FakeInput(), defaults: temporaryDefaults(), log: FakeLog())
+}
+
 @MainActor
 final class Harness {
+    let input = FakeInput()
+    let log = FakeLog()
+    let defaults = temporaryDefaults()
+    func automatic() { defaults.set(InputMode.automatic.rawValue, forKey: "inputMode") }
     let store = FakeStore()
     let history = FakeHistory()
     let output = FakeOutput()
@@ -58,6 +96,7 @@ final class Harness {
         configure(self)
         model = AppModel(
             store: store, history: history, audio: output, playout: playout,
+            input: InputSwitcher(input: input, defaults: defaults, log: log, restoreDelay: 0.05, noticeTime: 0.1), log: log,
             computerName: { "Studio Mac" },
             makeServer: { [unowned self] pairing in
                 let server = FakeServer(pairing: pairing)

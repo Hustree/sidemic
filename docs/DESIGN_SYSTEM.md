@@ -96,6 +96,12 @@ Code: `iOS/App/DesignSystem/Theme.swift` holds every colour value. `SourceRuleTe
 - **secondaryAccent** is not defined yet because no screen needs it. error uses the system destructive role; warning is system orange.
 - Orange light is #B35000 and pink light is #BE2C6A.
 
+### Mac microphone prompt
+- When the iPhone goes live, a small panel at the top right asks before the Mac's input changes. It never takes the keyboard from the app in use.
+- "Don't ask again" makes it automatic. Then a note says what happened, with Undo, and leaves after 6 seconds.
+- The earlier microphone comes back 5 seconds after the iPhone stops, so a short Wi-Fi drop does not move the input.
+- A microphone the user picks by hand is never changed.
+
 ### Preset accents
 Contrast is against primaryBackground. Text on a filled accent is white in light and black in dark, all at least 5:1.
 

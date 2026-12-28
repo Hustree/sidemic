@@ -9,6 +9,7 @@ final class Playout: @unchecked Sendable {
     private struct Meter {
         var level = 0.0
         var isMuted = false
+        var session: SessionStats?
     }
 
     private let meter = OSAllocatedUnfairLock(initialState: Meter())
@@ -18,18 +19,27 @@ final class Playout: @unchecked Sendable {
 
     func connectionStarted() {
         buffer.reset()
-        meter.withLock { $0 = Meter() }
+        meter.withLock { $0 = Meter(session: SessionStats(started: Self.now)) }
     }
 
-    func connectionEnded() {
-        meter.withLock { $0 = Meter() }
+    /// Returns a line about the connection that ended, for the log.
+    @discardableResult func connectionEnded() -> String? {
+        let session = meter.withLock { meter in
+            defer { meter = Meter() }
+            return meter.session
+        }
+        return session?.summary(at: Self.now, buffer: buffer.stats)
     }
+
+    private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     /// Returns the new muted value when it changes, otherwise nil.
     func receive(_ packet: AudioPacket) -> Bool? {
         buffer.write(packet.samples, sampleRate: Double(packet.sampleRate))
         let level = packet.isMuted ? 0 : Self.level(of: packet.samples)
+        let now = Self.now
         return meter.withLock { meter in
+            meter.session?.add(packet, at: now)
             meter.level = level
             guard meter.isMuted != packet.isMuted else { return nil }
             meter.isMuted = packet.isMuted

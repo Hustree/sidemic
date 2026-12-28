@@ -9,6 +9,15 @@ enum OutputState: Equatable {
     /// The SideMic audio device is not on this Mac.
     case missing
     case failed(String)
+
+    var logText: String {
+        switch self {
+        case .idle: "stopped"
+        case .playing: "playing into SideMic"
+        case .missing: "the SideMic driver is missing"
+        case .failed(let detail): "failed, \(detail)"
+        }
+    }
 }
 
 protocol AudioOutputting: AnyObject {
@@ -74,6 +83,14 @@ final class CoreAudioOutput: AudioOutputting, @unchecked Sendable {
             stop()
             return .failed(error.localizedDescription)
         }
+    }
+
+    /// The first start in a process takes a second or more while macOS loads its audio parts.
+    /// Doing it once with silence when the app opens keeps the first words of the first call.
+    func warmUp() {
+        guard engine == nil, let device = Self.device(uid: uid) else { return }
+        try? start(on: device)
+        stop()
     }
 
     private func start(on device: AudioDeviceID) throws {

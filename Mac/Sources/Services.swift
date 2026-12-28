@@ -6,6 +6,7 @@ protocol MicServing: AnyObject {
     var onPacket: ((AudioPacket) -> Void)? { get set }
     var onConnectedChange: ((Bool) -> Void)? { get set }
     var onListenerError: ((String?) -> Void)? { get set }
+    var onEvent: ((MicServer.Event) -> Void)? { get set }
     func start()
     func stop()
 }

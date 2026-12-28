@@ -20,6 +20,7 @@ struct PanelView: View {
             theme.separator
                 .frame(height: 1)
                 .accessibilityHidden(true)
+            inputChoice
             footer
         }
         .padding(16)
@@ -49,7 +50,7 @@ struct PanelView: View {
             meter(muted: muted)
             note(muted
                 ? "Your call hears silence. Unmute on your iPhone."
-                : "In your call app, choose \(AppName.display) as the microphone.")
+                : model.microphoneNote)
             requestedCode
         case .driverMissing:
             problem(
@@ -127,6 +128,17 @@ struct PanelView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    private var inputChoice: some View {
+        @Bindable var input = model.input
+        return VStack(alignment: .leading, spacing: 4) {
+            note("When your iPhone connects")
+            Picker("When your iPhone connects", selection: $input.mode) {
+                ForEach(InputMode.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .labelsHidden()
+        }
+    }
+
     @ViewBuilder private var footer: some View {
         if model.isConfirmingReset {
             Text("Reset pairing? Your iPhone is disconnected and has to scan again.")
@@ -143,8 +155,11 @@ struct PanelView: View {
             HStack {
                 Button("Reset pairing…") { model.isConfirmingReset = true }
                 Spacer()
-                Button("Quit \(AppName.display)") { NSApplication.shared.terminate(nil) }
+                Button("Show log") { model.showLog() }
+                Spacer()
+                Button("Quit") { NSApplication.shared.terminate(nil) }
                     .keyboardShortcut("q")
+                    .accessibilityLabel("Quit \(AppName.display)")
             }
             // Quieter than the actions that belong to the current state.
             .buttonStyle(.borderless)

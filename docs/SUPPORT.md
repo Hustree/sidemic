@@ -11,7 +11,7 @@ Contact: see https://joshua-bascos.vercel.app/sidemic
 
 ## Set up
 
-Run the SideMic installer on your Mac, then open SideMic. It shows a code. Open SideMic on the iPhone, tap Scan to connect and point at the code. Then start the mic. In your meeting or recording app, choose SideMic as the microphone.
+Run the SideMic installer on your Mac, then open SideMic. It shows a code. Open SideMic on the iPhone, tap Scan to connect and point at the code. Then start the mic. Your Mac asks whether to use your iPhone as its microphone: click Switch. If your meeting or recording app has its own microphone setting, choose SideMic there.
 
 ## Common problems
 
@@ -27,12 +27,18 @@ Run the SideMic installer on your Mac, then open SideMic. It shows a code. Open 
 
 **No sound on the Mac.** Check that the iPhone says Live, not Muted, and that the app on the Mac has SideMic selected.
 
+**The Mac does not switch to SideMic.** Click SideMic in the menu bar and look under When your iPhone connects. Choose Ask to switch or Switch automatically.
+
+**Something else.** Click SideMic in the menu bar, then Show log, and send us that file. It lists connections and errors, never audio.
+
 ## Remove SideMic
 
 On the iPhone, open Settings, tap Unpair, then delete the app. On the Mac, quit SideMic, open Terminal and run these two lines. The first asks for your Mac password, and sound stops for a moment after the second.
 
     sudo rm -rf /Applications/SideMic.app /Library/Audio/Plug-Ins/HAL/SideMic.driver
     sudo killall coreaudiod
+
+The small log stays in your Library folder, under Logs, SideMic. You can delete it.
 
 [Privacy policy](https://joshua-bascos.vercel.app/sidemic/privacy)
 

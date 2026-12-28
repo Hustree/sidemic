@@ -34,9 +34,18 @@ public enum MicTransport {
 /// Mac side: advertises itself and receives audio from one iPhone. The newest one to send audio wins.
 /// Callbacks arrive on a private queue.
 public final class MicServer {
+    /// For the log only. Never carries the pairing key.
+    public enum Event: Equatable {
+        case listening
+        /// A device reached this Mac but no audio came. The usual cause is an old pairing code.
+        case refused(String)
+        case ended(String)
+    }
+
     public var onPacket: ((AudioPacket) -> Void)?
     public var onConnectedChange: ((Bool) -> Void)?
     public var onListenerError: ((String?) -> Void)?
+    public var onEvent: ((Event) -> Void)?
 
     private let pairing: Pairing
     private let queue = DispatchQueue(label: "sidemic.server", qos: .userInteractive)
@@ -73,7 +82,9 @@ public final class MicServer {
             listener.newConnectionHandler = { [weak self] in self?.accept($0) }
             listener.stateUpdateHandler = { [weak self] state in
                 switch state {
-                case .ready: self?.onListenerError?(nil)
+                case .ready:
+                    self?.onListenerError?(nil)
+                    self?.onEvent?(.listening)
                 case .waiting(let error): self?.onListenerError?(error.localizedDescription)
                 case .failed(let error): self?.retryListening(error)
                 default: break
@@ -102,7 +113,8 @@ public final class MicServer {
             guard let self, let connection else { return }
             switch state {
             case .ready: self.receiveHeader(connection)
-            case .failed, .cancelled: self.drop(connection)
+            case .failed(let error): self.drop(connection, error.localizedDescription)
+            case .cancelled: self.drop(connection, "cancelled")
             default: break
             }
         }
@@ -115,23 +127,29 @@ public final class MicServer {
         guard pending.removeValue(forKey: ObjectIdentifier(connection)) != nil else { return }
         let previous = active
         active = connection
-        previous?.cancel()
+        if let previous {
+            previous.cancel()
+            onEvent?(.ended("a newer connection took over"))
+        }
         onConnectedChange?(true)
     }
 
-    private func drop(_ connection: NWConnection) {
-        pending[ObjectIdentifier(connection)] = nil
+    private func drop(_ connection: NWConnection, _ reason: String) {
+        if pending.removeValue(forKey: ObjectIdentifier(connection)) != nil { onEvent?(.refused(reason)) }
         connection.cancel()
         guard active === connection else { return }
         active = nil
+        onEvent?(.ended(reason))
         onConnectedChange?(false)
     }
 
     private func receiveHeader(_ connection: NWConnection) {
         let size = AudioPacket.headerSize
-        connection.receive(minimumIncompleteLength: size, maximumLength: size) { [weak self] data, _, _, _ in
+        connection.receive(minimumIncompleteLength: size, maximumLength: size) { [weak self] data, _, _, error in
             guard let self else { return }
-            guard let data, let header = try? AudioPacket.decodeHeader(data) else { return self.drop(connection) }
+            guard let data, let header = try? AudioPacket.decodeHeader(data) else {
+                return self.drop(connection, Self.reason(data, error))
+            }
             self.promote(connection)
             self.receivePayload(connection, header)
         }
@@ -139,14 +157,19 @@ public final class MicServer {
 
     private func receivePayload(_ connection: NWConnection, _ header: AudioPacket.Header) {
         let size = header.payloadSize
-        connection.receive(minimumIncompleteLength: size, maximumLength: size) { [weak self] data, _, _, _ in
+        connection.receive(minimumIncompleteLength: size, maximumLength: size) { [weak self] data, _, _, error in
             guard let self else { return }
             guard let data, let packet = try? AudioPacket.decode(header: header, payload: data) else {
-                return self.drop(connection)
+                return self.drop(connection, Self.reason(data, error))
             }
             if self.active === connection { self.onPacket?(packet) }
             self.receiveHeader(connection)
         }
+    }
+
+    private static func reason(_ data: Data?, _ error: NWError?) -> String {
+        if let error { return error.localizedDescription }
+        return data == nil ? "closed by the iPhone" : "unreadable audio"
     }
 }
 

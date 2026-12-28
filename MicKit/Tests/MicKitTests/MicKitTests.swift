@@ -59,6 +59,7 @@ final class MicKitTests: XCTestCase {
         buffer.render(into: &out, count: 4_800)
         XCTAssertEqual(out[0], 0.5)
         XCTAssertEqual(out[4_799], 0)
+        XCTAssertEqual(buffer.stats.dropouts, 1, "waiting for the first audio is not a dropout")
         buffer.write([Int16](repeating: 16_384, count: 2_400), sampleRate: 48_000)
         buffer.render(into: &out, count: 480)
         XCTAssertEqual(out[479], 0.5)
@@ -68,6 +69,13 @@ final class MicKitTests: XCTestCase {
         let buffer = PlayoutBuffer()
         for _ in 0..<100 { buffer.write([Int16](repeating: 1, count: 480), sampleRate: 48_000) }
         XCTAssertLessThanOrEqual(buffer.bufferedSeconds, 0.2)
+        XCTAssertEqual(buffer.stats.skips, 0, "nobody was listening yet")
+        var out = [Float](repeating: 0, count: 480)
+        buffer.render(into: &out, count: 480)
+        buffer.write([Int16](repeating: 1, count: 14_400), sampleRate: 48_000)
+        XCTAssertEqual(buffer.stats.skips, 1)
+        buffer.reset()
+        XCTAssertEqual(buffer.stats, .init())
     }
 
     func testPairedClientStreamsOverLocalNetwork() {
@@ -89,8 +97,12 @@ final class MicKitTests: XCTestCase {
         let server = MicServer(pairing: good), client = MicClient(pairing: bad)
         let connected = expectation(description: "must not connect")
         connected.isInverted = true
+        let refused = expectation(description: "refused")
+        refused.assertForOverFulfill = false
         server.onConnectedChange = { if $0 { connected.fulfill() } }
+        server.onEvent = { if case .refused = $0 { refused.fulfill() } }
         server.start(); client.start()
+        wait(for: [refused], timeout: 15)
         wait(for: [connected], timeout: 6)
         client.stop(); server.stop()
     }

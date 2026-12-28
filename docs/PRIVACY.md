@@ -23,6 +23,8 @@ Pairing saves your Mac's name, a random ID and an encryption key in the Keychain
 
 If you tell SideMic what to call you, that name and your appearance choices stay in the app's settings on your iPhone. They are not sent to your Mac or to us. You can change or clear the name in Settings.
 
+The Mac app keeps a small log on your Mac to help find problems: when an iPhone connected, how long it stayed, and any errors. It never holds audio, the pairing key, or the names of your devices. It is not sent anywhere unless you choose to send it to us. The Mac app also remembers which microphone your Mac was using, so it can switch back to it.
+
 ## Accounts, analytics and tracking
 
 None. No accounts, no analytics, no advertising, no tracking, and no third-party services in the apps.
@@ -33,7 +35,7 @@ If you choose to share diagnostics with developers, or use a TestFlight beta, Ap
 
 ## Keeping and deleting
 
-We hold no data from the apps, so there is nothing for us to delete. To remove the pairing, tap Unpair in the app's Settings before deleting it. You can turn off Microphone, Local Network or Camera access at any time in Settings. If you write to support, we keep the message only as long as needed to help you, and delete it if you ask.
+We hold no data from the apps, so there is nothing for us to delete. To remove the pairing, tap Unpair in the app's Settings before deleting it. The Mac log is in your Library folder, under Logs, SideMic, and you can delete it at any time. You can turn off Microphone, Local Network or Camera access at any time in Settings. If you write to support, we keep the message only as long as needed to help you, and delete it if you ask.
 
 ## Children
 

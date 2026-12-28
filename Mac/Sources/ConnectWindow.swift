@@ -14,7 +14,7 @@ struct ConnectView: View {
         VStack(alignment: .leading, spacing: 16) {
             if model.isConnected {
                 heading("Connected")
-                Text("In your call app, choose \(AppName.display) as the microphone.")
+                Text(model.microphoneNote)
                 note("\(AppName.display) stays in the menu bar at the top of your screen.")
                 HStack {
                     Spacer()

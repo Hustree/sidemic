@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>SideMic store artwork</title>
+<style>
+*{box-sizing:border-box;margin:0}body{overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+#a{position:relative;overflow:hidden;width:100vw;height:100vh}
+.light{background:#E4E4DF;color:#1A1A1A}.dark{background:#1A1A1A;color:#F4F4F2}
+h1{position:absolute;left:90px;right:90px;top:150px;text-align:center;font-weight:850;font-stretch:125%;font-variation-settings:"wdth" 132;font-size:112px;line-height:1.08;letter-spacing:-2px;text-wrap:balance}
+.phone{position:absolute;border-radius:calc(var(--w)*.155);background:#0b0b0b;padding:calc(var(--w)*.026);width:var(--w);box-shadow:inset 0 0 0 calc(var(--w)*.006) #77777a,inset 0 0 0 calc(var(--w)*.011) #2b2b2d,0 50px 90px rgba(0,0,0,.32)}
+.dark .phone{box-shadow:inset 0 0 0 calc(var(--w)*.006) #a2a2a5,inset 0 0 0 calc(var(--w)*.011) #3a3a3c,0 50px 90px rgba(0,0,0,.6)}
+.phone img{display:block;width:100%;border-radius:calc(var(--w)*.13)}
+.phone i{position:absolute;left:50%;top:calc(var(--w)*.057);width:calc(var(--w)*.27);height:calc(var(--w)*.08);transform:translateX(-50%);border-radius:99px;background:#000}
+.phone b{position:absolute;width:calc(var(--w)*.008);background:#6a6a6d;border-radius:4px}
+.phone b:nth-of-type(1){right:calc(var(--w)*-.006);top:29%;height:9%}.phone b:nth-of-type(2){left:calc(var(--w)*-.006);top:18%;height:3.5%}.phone b:nth-of-type(3){left:calc(var(--w)*-.006);top:24%;height:6%}.phone b:nth-of-type(4){left:calc(var(--w)*-.006);top:32%;height:6%}
+.pop{position:absolute;left:50%;transform:translateX(-50%);border-radius:56px;padding:44px;background:#F4F4F2;box-shadow:0 0 0 2px rgba(0,0,0,.08),0 36px 80px rgba(0,0,0,.36)}
+.pop div{background-repeat:no-repeat}
+svg.g{position:absolute;inset:0;width:100%;height:100%}
+</style><div id="a"></div><script>
+/* ?n=1..6, header or search. crop: x, y, w, h in the 1320 px wide capture; s: pop-out scale; y: pop-out top. */
+const S=[
+ ["light","live","Use your iPhone as your Mac’s mic",[70,370,860,345],1.22,850],
+ ["dark","muted","Mute with one big button",[60,2464,1200,298],.94,2280],
+ ["light","notPaired","Scan the code to connect",[60,2464,1200,298],.94,2280],
+ ["dark","micCheck","Check your mic before a call",[60,806,1160,142],.96,1145],
+ ["light","appearance","Make it your own color",[92,1782,1136,470],1,1815],
+ ["dark","lost","Keeps trying if Wi-Fi drops",[56,764,1170,150],.95,1115]];
+const q=new URLSearchParams(location.search).get("n")||"1",a=document.getElementById("a");
+const phone=(f,w,x,y)=>`<div class="phone" style="--w:${w}px;left:${x}px;top:${y}px"><b></b><b></b><b></b><b></b><img src="screens/${f}.png" alt=""><i></i></div>`;
+const pop=(f,[x,y,w,h],s,t,bg)=>`<div class="pop" style="top:${t}px;background:${bg||"#F4F4F2"}"><div style="width:${w*s}px;height:${h*s}px;background-image:url(screens/${f}.png);background-size:${1320*s}px auto;background-position:${-x*s}px ${-y*s}px"></div></div>`;
+function grille(W,H,p,r,lit,on,off,hole){let c="";const J=Math.ceil(H/2/(p*.87)),I=Math.ceil(W/2/p)+1;for(let j=-J;j<=J;j++)for(let i=-I;i<=I;i++){const x=W/2+i*p+(j%2?p/2:0),y=H/2+j*p*.87;if(!hole||!hole(x,y))c+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${lit(x,y)?on:off}"/>`}return `<svg class="g" viewBox="0 0 ${W} ${H}">${c}</svg>`}
+if(q==="header"){a.className="dark";a.style.background="#141414";const W=3840,H=1646,m=[.5,.6,.55,.95,.62,.78,.4,.6,.3,.42,.22,.3,.12];
+ a.innerHTML=grille(W,H,64,17,(x,y)=>{const i=Math.floor(Math.abs(x-W/2)/140);return Math.abs(y-H/2)<(m[i]||0)*560},"#F4F4F2","#333331",(x,y)=>Math.abs(x-W/2)<390&&Math.abs(y-H/2)<390)+
+ `<img src="../icon-1024.png" alt="" style="position:absolute;width:640px;left:1600px;top:503px;border-radius:144px">`}
+else if(q==="search"){a.className="light";const W=3840,H=2560;
+ a.innerHTML=grille(W,H,84,22,(x,y)=>Math.hypot(x-W/2,y-H/2)<1180,"#1A1A1A","#C9C9C4")+phone("live",1130,1355,560)+pop("live",[70,370,860,345],1.75,850)}
+else{const [c,f,t,b,s,y]=S[q-1];a.className=c;a.innerHTML=`<h1>${t}</h1>`+phone(f,960,180,590)+pop(f,b,s,y,f==="appearance"?"#FFFFFF":"")}
+</script></html>

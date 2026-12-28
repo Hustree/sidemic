@@ -62,6 +62,20 @@ final class PanelImageTests: XCTestCase {
         }
     }
 
+    func testInputPromptRenders() throws {
+        let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) }
+        for (name, prompt) in [("prompt-ask", InputSwitcher.Prompt.ask), ("prompt-switched", .switched)] {
+            for scheme in [ColorScheme.light, .dark] {
+                let view = InputPromptView(input: quietSwitcher(), prompt: prompt)
+                let image = try XCTUnwrap(render(view, scheme), name)
+                if let folder {
+                    let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+                    try png?.write(to: folder.appendingPathComponent("\(name)-\(scheme == .dark ? "dark" : "light").png"))
+                }
+            }
+        }
+    }
+
     /// The Mac panel uses neutral tokens only.
     private func isMonochrome(_ image: CGImage) -> Bool {
         let bitmap = NSBitmapImageRep(cgImage: image)

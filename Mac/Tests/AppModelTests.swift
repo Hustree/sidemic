@@ -134,6 +134,7 @@ final class AppModelTests: XCTestCase {
         func launch() -> AppModel {
             AppModel(
                 store: store, history: FakeHistory(), audio: FakeOutput(), playout: Playout(),
+                input: quietSwitcher(), log: FakeLog(),
                 computerName: { "Test" }, makeServer: { FakeServer(pairing: $0) })
         }
         let first = launch()

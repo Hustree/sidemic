@@ -28,6 +28,7 @@ final class AudioTests: XCTestCase {
         let store = FakeStore()
         let model = AppModel(
             store: store, history: FakeHistory(), audio: output, playout: playout,
+            input: quietSwitcher(), log: FakeLog(),
             computerName: { "Test" }, makeServer: { MicServer(pairing: $0) })
         model.start()
         let client = MicClient(pairing: model.pairing)
