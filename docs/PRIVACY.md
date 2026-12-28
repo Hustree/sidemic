@@ -23,7 +23,7 @@ Pairing saves your Mac's name, a random ID and an encryption key in the Keychain
 
 If you tell SideMic what to call you, that name and your appearance choices stay in the app's settings on your iPhone. They are not sent to your Mac or to us. You can change or clear the name in Settings.
 
-The Mac app keeps a small log on your Mac to help find problems: when an iPhone connected, how long it stayed, and any errors. It never holds audio, the pairing key, or the names of your devices. It is not sent anywhere unless you choose to send it to us. The Mac app also remembers which microphone your Mac was using, so it can switch back to it.
+From version 1.1.0, the Mac app keeps a small log on your Mac to help find problems: when an iPhone connected, how long it stayed, and any errors. It never holds audio, the pairing key, or the names of your devices. It is not sent anywhere unless you choose to send it to us. The Mac app also remembers which microphone your Mac was using, so it can switch back to it.
 
 ## Accounts, analytics and tracking
 

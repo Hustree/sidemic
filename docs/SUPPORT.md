@@ -11,6 +11,8 @@ Contact: see https://joshua-bascos.vercel.app/sidemic
 
 ## Set up
 
+The automatic switch to SideMic and the Show log button described below are not in the 1.0.0 Mac download. With 1.0.0, choose SideMic as the microphone yourself.
+
 Run the SideMic installer on your Mac, then open SideMic. It shows a code. Open SideMic on the iPhone, tap Scan to connect and point at the code. Then start the mic. Your Mac asks whether to use your iPhone as its microphone: click Switch. If your meeting or recording app has its own microphone setting, choose SideMic there.
 
 ## Common problems

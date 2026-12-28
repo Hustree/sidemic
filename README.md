@@ -1,0 +1,153 @@
+# SideMic
+
+SideMic turns an iPhone into a microphone for a Mac. The iPhone sends its audio over your local network, encrypted, to a small Mac app that plays it into a virtual microphone any app can pick.
+
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
+<img src="design/store/screens/live.png" alt="iPhone screen while live" width="260"> <img src="design/store/screens/muted.png" alt="iPhone screen while muted" width="260">
+
+This repository is public so that you can check what a microphone app and an audio driver do before you trust them.
+
+## Get it
+
+- iPhone (iOS 17 or later): [App Store](https://apps.apple.com/app/id6850658716)
+- Mac (macOS 14 or later): [download the installer](https://joshua-bascos.vercel.app/sidemic)
+
+To check a download before you run it, see [docs/VERIFY.md](docs/VERIFY.md). Setup help is in [docs/SUPPORT.md](docs/SUPPORT.md) and the privacy policy is in [docs/PRIVACY.md](docs/PRIVACY.md).
+
+## Versions
+
+The published Mac installer is 1.0.0 (tag `v1.0.0`). The `main` branch is newer (Mac app 1.1.0). These are in `main` and **not** in the 1.0.0 download:
+
+- Asking to switch the Mac's sound input to SideMic, switching it, and putting the old one back ([InputSwitcher.swift](Mac/Sources/InputSwitcher.swift)).
+- The log file and the Show log button ([EventLog.swift](Mac/Sources/EventLog.swift)).
+- Starting the audio engine once with silence when the app opens, so the first words are not lost ([AudioOutput.swift](Mac/Sources/AudioOutput.swift)).
+
+With 1.0.0, choose SideMic as the microphone yourself. To read the code behind the download, check out `v1.0.0`.
+
+## How it works
+
+```mermaid
+flowchart LR
+  mic[iPhone mic] --> ios[iPhone app]
+  ios -- "TLS, pre-shared key, local network" --> mac[Mac menu bar app]
+  mac --> drv[SideMic virtual device]
+  drv --> apps[Call or recording app]
+  mac -. "QR code carries the key" .-> ios
+```
+
+The Mac makes a random key and shows it in a QR code. The iPhone scans it, finds the Mac with Bonjour, and sends 10 ms blocks of audio. Details are in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Check it yourself
+
+| Claim | Where to look |
+|---|---|
+| No analytics, accounts or project server. The apps use no third-party code; only the driver does (libASPL). | [Package.swift](MicKit/Package.swift), [iOS/project.yml](iOS/project.yml), [Mac/project.yml](Mac/project.yml), [Driver/CMakeLists.txt](Driver/CMakeLists.txt). The only web addresses in the app code are in [AppLinks.swift](iOS/App/App/AppLinks.swift): text you can type, and a privacy link you can tap. The iPhone [privacy manifest](iOS/App/Resources/PrivacyInfo.xcprivacy) declares no tracking and no collected data. |
+| Audio goes to the paired Mac, found on the local network. | `MicClient.connect` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift) connects only to the `_sidemic._tcp` service in `local.` that is named after the paired Mac's ID. |
+| The connection is encrypted and needs the key. | `MicTransport.parameters` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift). Test `testWrongKeyCannotConnect` in [MicKitTests.swift](MicKit/Tests/MicKitTests/MicKitTests.swift). |
+| Muted sends silence. | `blockHandler` in [MicViewModel.swift](iOS/App/Features/Mic/MicViewModel.swift) replaces the samples with zeros on the iPhone, before the network. Test `testMuteSendsZerosAndUnmuteRestores` in [MicViewModelTests.swift](iOS/Tests/MicViewModelTests.swift). The microphone stays open while muted. |
+| SideMic does not record audio. | Audio lives only in short memory buffers: [SampleRing.swift](iOS/App/Services/SampleRing.swift), [PlayoutBuffer.swift](MicKit/Sources/MicKit/PlayoutBuffer.swift), [Driver.cpp](Driver/Driver.cpp). The one file the Mac code writes itself is the text log in [EventLog.swift](Mac/Sources/EventLog.swift) (`main` only), which holds events, not audio. |
+| The Mac app does not use a Mac microphone. | It plays into the SideMic device only ([AudioOutput.swift](Mac/Sources/AudioOutput.swift)), and [Mac/project.yml](Mac/project.yml) declares no microphone usage text and no microphone entitlement. |
+| What the installer puts on your Mac. | `/Applications/SideMic.app` and `/Library/Audio/Plug-Ins/HAL/SideMic.driver`: [build-mac.sh](scripts/build-mac.sh). |
+| What runs as root. | The installer, including one [postinstall script](scripts/pkg/postinstall) that restarts Core Audio. The source adds no launch daemon or login item. The driver is loaded by Core Audio, not by the app, and [Driver.cpp](Driver/Driver.cpp) has no network or file code of its own. |
+| The Mac app is not sandboxed. | `ENABLE_APP_SANDBOX: false` in [Mac/project.yml](Mac/project.yml); the hardened runtime is on. It is distributed outside the Mac App Store. The repository records no technical reason that would force this, so treat the app as having the same access as other unsandboxed apps you run. |
+
+## Known limits
+
+- **One shared key per Mac.** Every iPhone paired with that Mac uses the same key. It changes only when you choose Reset pairing on the Mac.
+- **The QR code is the key.** Treat it like a password. Someone who copies it can send audio to your Mac, or pose as your Mac to your iPhone.
+- **No forward secrecy.** Someone who records your network traffic and later gets the key can decrypt that audio.
+- **Scan inside the app.** Prefer Scan to connect in SideMic over the iPhone's Camera app. The Camera app passes the key on as a `sidemic://` link, and iOS does not reserve a link scheme for one app. A link can also reach you from a web page or message, so do not pair from one you did not ask for.
+- **Other Mac apps can listen.** Any app with microphone access can record the SideMic input.
+- **Other Mac apps can also speak.** The device has an output side (that is how SideMic feeds it), so any app that plays into it is heard on the SideMic microphone.
+- **Your network can see that SideMic is there.** The Bonjour service is named with a random ID, and traffic timing is visible.
+- **Not independently audited.**
+- **A signed download cannot be proven identical to this source**, byte for byte. Signing and timestamps change the files, and Apple processes App Store builds. You can build it yourself instead.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Build and test
+
+Tested with macOS 27.3 on Apple silicon, Xcode 27.3, XcodeGen 2.44.1 and CMake 4.0.3. Older versions are untested. No Apple developer account is needed for the steps below.
+
+```sh
+brew install xcodegen cmake
+```
+
+Shared code:
+
+```sh
+cd MicKit && swift test --parallel
+```
+
+Driver (the first build downloads libASPL from GitHub at a pinned commit):
+
+```sh
+cmake -S Driver -B build/driver -DCMAKE_BUILD_TYPE=Release
+cmake --build build/driver --parallel
+ctest --test-dir build/driver --output-on-failure
+```
+
+Mac app:
+
+```sh
+cd Mac && xcodegen generate
+xcodebuild test -project SideMicMac.xcodeproj -scheme SideMicMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+```
+
+One test, `AppModelTests/testKeychainPairingIsKeptBetweenLaunches`, writes and then deletes a temporary Keychain item.
+
+iPhone app (pick a simulator ID from `xcrun simctl list devices available`):
+
+```sh
+cd iOS && xcodegen generate
+xcodebuild test -project SideMic.xcodeproj -scheme SideMic -destination 'id=SIMULATOR_ID' CODE_SIGNING_ALLOWED=NO
+```
+
+`scripts/run-simulator.sh --with-test-mac` runs the iPhone app in a simulator against a stand-in Mac.
+
+Installer:
+
+```sh
+scripts/build-mac.sh
+```
+
+This writes `build/SideMic.pkg`, not signed for distribution and not notarised. Installing it adds files to `/Applications` and `/Library/Audio/Plug-Ins/HAL` and restarts Core Audio.
+
+To run on a real iPhone, change `DEVELOPMENT_TEAM` and the bundle IDs in `iOS/project.yml`. If you publish a fork, also change [AppLinks.swift](iOS/App/App/AppLinks.swift), which points at this project's site.
+
+## Uninstall
+
+On the iPhone, open Settings in SideMic, tap Unpair, then delete the app. On the Mac, quit SideMic and run:
+
+```sh
+sudo rm -rf /Applications/SideMic.app /Library/Audio/Plug-Ins/HAL/SideMic.driver
+sudo killall coreaudiod
+```
+
+Sound stops for a moment after the second line. [uninstall-mac.sh](scripts/uninstall-mac.sh) does the same. Neither removes your pairing, settings or log. To remove those too:
+
+```sh
+security delete-generic-password -s com.joshuabascos.sidemic.mac
+defaults delete com.joshuabascos.sidemic.mac
+rm -rf ~/Library/Logs/SideMic
+sudo pkgutil --forget com.joshuabascos.sidemic.pkg
+```
+
+## Repository map
+
+| Path | What is there |
+|---|---|
+| [MicKit/](MicKit) | Shared Swift package: packet format, pairing, transport, playout buffer |
+| [iOS/](iOS) | iPhone app and its tests |
+| [Mac/](Mac) | Mac menu bar app and its tests |
+| [Driver/](Driver) | Virtual audio device (C++, on libASPL) and its test |
+| [scripts/](scripts) | Build, installer, simulator and uninstall scripts |
+| [design/](design) | Icon, wordmark and screenshots |
+| [docs/](docs) | Architecture, privacy, support, verification, design system |
+
+[CONTRIBUTING.md](CONTRIBUTING.md) is for people, [AGENTS.md](AGENTS.md) is for coding agents.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The licence does not cover the SideMic name, icon or logo. Third-party parts are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
