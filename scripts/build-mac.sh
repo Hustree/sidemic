@@ -42,6 +42,9 @@ mkdir -p "$apps" "$plugins"
 ditto --noextattr --norsrc "$out/dd/Build/Products/Release/SideMic.app" "$apps/SideMic.app"
 ditto --noextattr --norsrc "$out/driver/SideMic.driver" "$plugins/SideMic.driver"
 
+# Debug entries hold the folder names of the Mac that built it.
+strip -S "$apps/SideMic.app/Contents/MacOS/SideMic"
+
 for bundle in "$plugins/SideMic.driver" "$apps/SideMic.app"; do
   codesign --force --options runtime "$timestamp" --sign "$sign_id" "$bundle"
   codesign --verify --strict "$bundle"

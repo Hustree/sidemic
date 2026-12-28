@@ -13,7 +13,7 @@ This repository is public so that you can check what a microphone app and an aud
 - iPhone (iOS 17 or later): [App Store](https://apps.apple.com/app/id6850658716)
 - Mac (macOS 14 or later): [download the installer](https://joshua-bascos.vercel.app/sidemic)
 
-To check a download before you run it, see [docs/VERIFY.md](docs/VERIFY.md). Setup help is in [docs/SUPPORT.md](docs/SUPPORT.md) and the privacy policy is in [docs/PRIVACY.md](docs/PRIVACY.md).
+To check a download before you run it, see [docs/VERIFY.md](docs/VERIFY.md). Setup help is in [docs/SUPPORT.md](docs/SUPPORT.md), an AI assistant can follow the [setup file](https://joshua-bascos.vercel.app/sidemic/setup.md), and the privacy policy is in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Versions
 
@@ -52,6 +52,12 @@ The Mac makes a random key and shows it in a QR code. The iPhone scans it, finds
 | What runs as root. | The installer, including one [postinstall script](scripts/pkg/postinstall) that restarts Core Audio. The source adds no launch daemon or login item. The driver is loaded by Core Audio, not by the app, and [Driver.cpp](Driver/Driver.cpp) has no network or file code of its own. |
 | The Mac app is not sandboxed. | `ENABLE_APP_SANDBOX: false` in [Mac/project.yml](Mac/project.yml); the hardened runtime is on. It is distributed outside the Mac App Store. The repository records no technical reason that would force this, so treat the app as having the same access as other unsandboxed apps you run. |
 
+You can also ask an AI assistant to do the reading. Start it in a clone of this repository:
+
+> Read AGENTS.md and the source. Check each claim in the README table against the code, and list every network call, file write and script that runs as root. Tell me what you could not confirm.
+
+It can miss things or be wrong, so ask for file names and line numbers and look at them.
+
 ## Known limits
 
 - **One shared key per Mac.** Every iPhone paired with that Mac uses the same key. It changes only when you choose Reset pairing on the Mac.
@@ -62,7 +68,7 @@ The Mac makes a random key and shows it in a QR code. The iPhone scans it, finds
 - **Other Mac apps can also speak.** The device has an output side (that is how SideMic feeds it), so any app that plays into it is heard on the SideMic microphone.
 - **Your network can see that SideMic is there.** The Bonjour service is named with a random ID, and traffic timing is visible.
 - **Not independently audited.**
-- **A signed download cannot be proven identical to this source**, byte for byte. Signing and timestamps change the files, and Apple processes App Store builds. You can build it yourself instead.
+- **A signed download cannot match your own build byte for byte.** Signing and timestamps change the files, and Apple processes App Store builds. For the Mac installer, [docs/VERIFY.md](docs/VERIFY.md) shows how close 1.0.0 comes once signatures are removed. There is no such comparison for the iPhone app.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 
