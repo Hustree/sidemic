@@ -25,6 +25,7 @@ The published Mac installer is 1.0.0 (tag `v1.0.0`). The `main` branch is newer 
 - Hiding the pairing code once an iPhone has connected, until you ask for it ([PanelView.swift](Mac/Sources/PanelView.swift)).
 - Closing connections that do not prove within 5 seconds that they hold the key, and keeping at most 8 waiting ([Transport.swift](MicKit/Sources/MicKit/Transport.swift)).
 - On the iPhone: saying when a pairing came from a link, and stopping the microphone when a link opens that screen ([PairConfirmView.swift](iOS/App/Features/Pairing/PairConfirmView.swift)).
+- Guarding the capture and connection callbacks against a data race between threads.
 - Shipping the Apple licence notices inside the driver, and leaving build folder names out of the Mac app.
 
 With 1.0.0, choose SideMic as the microphone yourself. To read the code behind the download, check out `v1.0.0`.
@@ -82,7 +83,10 @@ Tested with macOS 27.3 on Apple silicon, Xcode 27.3, XcodeGen 2.44.1 and CMake 4
 
 ```sh
 brew install xcodegen cmake
+git clone https://github.com/Hustree/sidemic.git && cd sidemic
 ```
+
+Run everything below from the repository's top folder.
 
 Shared code:
 
@@ -101,8 +105,7 @@ ctest --test-dir build/driver --output-on-failure
 Mac app:
 
 ```sh
-cd Mac && xcodegen generate
-xcodebuild test -project SideMicMac.xcodeproj -scheme SideMicMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+(cd Mac && xcodegen generate && xcodebuild test -project SideMicMac.xcodeproj -scheme SideMicMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO)
 ```
 
 One test, `AppModelTests/testKeychainPairingIsKeptBetweenLaunches`, writes and then deletes a temporary Keychain item.
@@ -110,9 +113,10 @@ One test, `AppModelTests/testKeychainPairingIsKeptBetweenLaunches`, writes and t
 iPhone app (pick a simulator ID from `xcrun simctl list devices available`):
 
 ```sh
-cd iOS && xcodegen generate
-xcodebuild test -project SideMic.xcodeproj -scheme SideMic -destination 'id=SIMULATOR_ID' CODE_SIGNING_ALLOWED=NO
+(cd iOS && xcodegen generate && xcodebuild test -project SideMic.xcodeproj -scheme SideMic -destination 'id=SIMULATOR_ID' CODE_SIGNING_ALLOWED=NO)
 ```
+
+Two tests look for data races and can only fail with the Thread Sanitizer on. Use `swift test --sanitize=thread` for the shared code. For the iPhone app, put `TEST_RUNNER_TSAN_OPTIONS=halt_on_error=1` before `xcodebuild` and add `-enableThreadSanitizer YES`. CI does not run the sanitizer.
 
 `scripts/run-simulator.sh --with-test-mac` runs the iPhone app in a simulator against a stand-in Mac.
 
