@@ -1,0 +1,45 @@
+# SideMic Privacy Policy
+
+Effective: 22 December 2026
+Publisher: Joshua Bascos
+
+SideMic turns your iPhone into a microphone for your Mac. We do not collect any data from the SideMic apps.
+
+## Your audio
+
+Audio goes straight from your iPhone to the Mac you paired it with, over your local network, encrypted. SideMic does not store it and it is never sent to us. When you mute, your iPhone sends only silence.
+
+Other apps on your Mac that use SideMic as their microphone, such as a meeting or recording app, receive that audio and may record or send it under their own privacy policies.
+
+## Permissions
+
+- **Microphone:** to hear you while you are live, including with the screen locked. It is released when you press Stop.
+- **Local Network:** to find your Mac and send it audio.
+- **Camera:** only if you tap Scan to connect, to read the code on your Mac. No pictures are saved or sent.
+
+## What stays on your devices
+
+Pairing saves your Mac's name, a random ID and an encryption key in the Keychain on your iPhone and Mac. Your local network can see that a SideMic service with that random ID is present.
+
+If you tell SideMic what to call you, that name and your appearance choices stay in the app's settings on your iPhone. They are not sent to your Mac or to us. You can change or clear the name in Settings.
+
+## Accounts, analytics and tracking
+
+None. No accounts, no analytics, no advertising, no tracking, and no third-party services in the apps.
+
+## Apple and our website
+
+If you choose to share diagnostics with developers, or use a TestFlight beta, Apple may give us crash reports and the feedback you send. The website you download the Mac app from may keep standard server logs under its host's policy.
+
+## Keeping and deleting
+
+We hold no data from the apps, so there is nothing for us to delete. To remove the pairing, tap Unpair in the app's Settings before deleting it. You can turn off Microphone, Local Network or Camera access at any time in Settings. If you write to support, we keep the message only as long as needed to help you, and delete it if you ask.
+
+## Children
+
+SideMic does not collect data from anyone, including children.
+
+## Changes and contact
+
+If this policy changes, we will post the new version here with a new date.
+Contact: see https://joshua-bascos.vercel.app/sidemic

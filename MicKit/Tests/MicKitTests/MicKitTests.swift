@@ -1,0 +1,127 @@
+import Network
+import XCTest
+@testable import MicKit
+
+final class MicKitTests: XCTestCase {
+    func testPacketRoundTrip() throws {
+        let packet = AudioPacket(isMuted: true, sampleRate: 44_100, samples: [0, 1, -1, .max, .min])
+        let data = packet.encoded()
+        let header = try AudioPacket.decodeHeader(data.prefix(AudioPacket.headerSize))
+        XCTAssertEqual(try AudioPacket.decode(header: header, payload: data.dropFirst(AudioPacket.headerSize)), packet)
+    }
+
+    func testBadHeadersAreRejected() {
+        XCTAssertThrowsError(try AudioPacket.decodeHeader(Data([9, 0, 0, 0, 0xBB, 0x80, 0, 2])), "wrong version")
+        XCTAssertThrowsError(try AudioPacket.decodeHeader(Data([1, 0, 0, 0, 0, 0, 0, 2])), "zero rate")
+        XCTAssertThrowsError(try AudioPacket.decodeHeader(Data([1, 0, 0, 0, 0xBB, 0x80, 0xFF, 0xFE])), "too large")
+        XCTAssertThrowsError(try AudioPacket.decodeHeader(Data([1, 0, 0])), "too short")
+    }
+
+    func testPairingURLRoundTrip() {
+        let pairing = Pairing.generate(macName: "JB's Mac & Studio")
+        XCTAssertEqual(Pairing(url: pairing.url), pairing)
+        XCTAssertNotEqual(pairing.key, Pairing.generate(macName: "x").key)
+    }
+
+    func testBadPairingURLsAreRejected() {
+        let id = UUID().uuidString
+        for s in ["https://pair?id=\(id)&name=a&key=00", "sidemic://pair?id=\(id)&name=a&key=00",
+                  "sidemic://pair?id=nope&name=a&key=" + String(repeating: "0", count: 64),
+                  "sidemic://pair?id=\(id)&name=a&key=" + String(repeating: "z", count: 64)] {
+            XCTAssertNil(Pairing(url: URL(string: s)!), s)
+        }
+    }
+
+    /// Ten simulated minutes with the iPhone clock running fast or slow by 200 ppm.
+    func testClockDriftNeverCausesDropouts() {
+        for ppm in [-200.0, 200.0] {
+            let buffer = PlayoutBuffer()
+            var owed = 0.0, gaps = 0
+            var out = [Float](repeating: 0, count: 480)
+            let block = [Int16](repeating: 16_384, count: 480)
+            for tick in 0..<60_000 {
+                owed += 480 * (1 + ppm / 1_000_000)
+                while owed >= 480 { buffer.write(block, sampleRate: 48_000); owed -= 480 }
+                buffer.render(into: &out, count: 480)
+                if tick > 100, out.contains(0) { gaps += 1 }
+            }
+            XCTAssertEqual(gaps, 0, "\(ppm) ppm")
+            XCTAssertLessThan(buffer.bufferedSeconds, 0.08)
+        }
+    }
+
+    func testUnderrunGivesSilenceThenRecovers() {
+        let buffer = PlayoutBuffer()
+        var out = [Float](repeating: 1, count: 4_800)
+        buffer.render(into: &out, count: 4_800)
+        XCTAssertTrue(out.allSatisfy { $0 == 0 })
+        buffer.write([Int16](repeating: 16_384, count: 2_400), sampleRate: 48_000)
+        buffer.render(into: &out, count: 4_800)
+        XCTAssertEqual(out[0], 0.5)
+        XCTAssertEqual(out[4_799], 0)
+        buffer.write([Int16](repeating: 16_384, count: 2_400), sampleRate: 48_000)
+        buffer.render(into: &out, count: 480)
+        XCTAssertEqual(out[479], 0.5)
+    }
+
+    func testBacklogIsTrimmed() {
+        let buffer = PlayoutBuffer()
+        for _ in 0..<100 { buffer.write([Int16](repeating: 1, count: 480), sampleRate: 48_000) }
+        XCTAssertLessThanOrEqual(buffer.bufferedSeconds, 0.2)
+    }
+
+    func testPairedClientStreamsOverLocalNetwork() {
+        let pairing = Pairing.generate(macName: "Test")
+        let server = MicServer(pairing: pairing), client = MicClient(pairing: pairing)
+        let sent = AudioPacket(isMuted: false, sampleRate: 48_000, samples: (0..<480).map { Int16($0) })
+        let received = expectation(description: "packets")
+        received.expectedFulfillmentCount = 10
+        server.onPacket = { XCTAssertEqual($0, sent); received.fulfill() }
+        client.onStateChange = { if $0 == .connected { for _ in 0..<10 { client.send(sent) } } }
+        server.start(); client.start()
+        wait(for: [received], timeout: 15)
+        client.stop(); server.stop()
+    }
+
+    func testWrongKeyCannotConnect() {
+        let good = Pairing.generate(macName: "Test")
+        let bad = Pairing(macID: good.macID, macName: "Test", key: Pairing.generate(macName: "x").key)
+        let server = MicServer(pairing: good), client = MicClient(pairing: bad)
+        let connected = expectation(description: "must not connect")
+        connected.isInverted = true
+        server.onConnectedChange = { if $0 { connected.fulfill() } }
+        server.start(); client.start()
+        wait(for: [connected], timeout: 6)
+        client.stop(); server.stop()
+    }
+
+    func testProblemNamesTheCauseOnThisDevice() {
+        XCTAssertEqual(MicClient.problem(isDenied: true, interfaces: [.wifi]), .localNetworkDenied)
+        XCTAssertEqual(MicClient.problem(isDenied: false, interfaces: [.cellular]), .noLocalNetwork)
+        XCTAssertEqual(MicClient.problem(isDenied: false, interfaces: []), .noLocalNetwork)
+        XCTAssertNil(MicClient.problem(isDenied: false, interfaces: [.cellular, .wifi]))
+        XCTAssertNil(MicClient.problem(isDenied: false, interfaces: nil))
+    }
+
+    func testIdleConnectionDoesNotCutOffTheOneInUse() {
+        let pairing = Pairing.generate(macName: "Test")
+        let server = MicServer(pairing: pairing), client = MicClient(pairing: pairing)
+        let packet = AudioPacket(isMuted: false, sampleRate: 48_000, samples: [1, 2, 3])
+        let streaming = expectation(description: "streaming"), idleOpen = expectation(description: "idle open")
+        let dropped = expectation(description: "must stay connected")
+        dropped.isInverted = true
+        server.onConnectedChange = { $0 ? streaming.fulfill() : dropped.fulfill() }
+        client.onStateChange = { if $0 == .connected { client.send(packet) } }
+        server.start(); client.start()
+        wait(for: [streaming], timeout: 15)
+        let idle = NWConnection(
+            to: .service(name: pairing.macID, type: MicTransport.serviceType, domain: "local.", interface: nil),
+            using: MicTransport.parameters(for: pairing))
+        idle.stateUpdateHandler = { if $0 == .ready { idleOpen.fulfill() } }
+        idle.start(queue: .main)
+        wait(for: [idleOpen], timeout: 10)
+        wait(for: [dropped], timeout: 1)
+        server.onConnectedChange = nil
+        idle.cancel(); client.stop(); server.stop()
+    }
+}

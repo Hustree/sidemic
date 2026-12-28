@@ -1,0 +1,7 @@
+#!/bin/sh
+# Core Audio loads drivers when it starts, and it restarts by itself after this.
+# Skip when installing to a disk that is not running this Mac.
+if [ "$3" = "/" ]; then
+  killall coreaudiod || true
+fi
+exit 0

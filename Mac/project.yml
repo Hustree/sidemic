@@ -1,0 +1,67 @@
+name: SideMicMac
+options:
+  bundleIdPrefix: com.joshuabascos
+  deploymentTarget:
+    macOS: "14.0"
+packages:
+  MicKit:
+    path: ../MicKit
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: 428N8D5227
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # The name people see. scripts/build-mac.sh passes the same one to the driver.
+    SIDEMIC_DISPLAY_NAME: SideMic
+targets:
+  SideMicMac:
+    type: application
+    platform: macOS
+    sources: [Sources, Resources]
+    dependencies:
+      - package: MicKit
+    info:
+      path: build-info/Info.plist
+      properties:
+        CFBundleDisplayName: $(SIDEMIC_DISPLAY_NAME)
+        CFBundleName: $(SIDEMIC_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSUIElement: true
+        NSHumanReadableCopyright: Copyright 2026 Joshua Bascos
+        NSLocalNetworkUsageDescription: $(SIDEMIC_DISPLAY_NAME) uses your local network so your iPhone can send its microphone audio to this Mac.
+        NSBonjourServices: [_sidemic._tcp]
+    settings:
+      base:
+        PRODUCT_NAME: SideMic
+        PRODUCT_MODULE_NAME: SideMicMac
+        PRODUCT_BUNDLE_IDENTIFIER: com.joshuabascos.sidemic.mac
+        ENABLE_HARDENED_RUNTIME: true
+        ENABLE_APP_SANDBOX: false
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # The tests compile the app sources themselves, so no menu bar app, server or
+  # Keychain item starts up while they run.
+  SideMicMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      - path: Sources
+        excludes: [SideMicApp.swift]
+    dependencies:
+      - package: MicKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_CFBundleDisplayName: $(SIDEMIC_DISPLAY_NAME)
+        PRODUCT_BUNDLE_IDENTIFIER: com.joshuabascos.sidemic.mac.tests
+schemes:
+  SideMicMac:
+    build:
+      targets:
+        SideMicMac: all
+    test:
+      targets: [SideMicMacTests]
