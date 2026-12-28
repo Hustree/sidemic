@@ -23,6 +23,23 @@ public struct Pairing: Codable, Equatable, Sendable {
         return Pairing(macID: UUID().uuidString, macName: macName, key: Data(bytes))
     }
 
+    static let maxNameLength = 63
+
+    /// A link can come from anywhere, so the name it carries is cut down to ordinary text before anyone reads it.
+    private static func plainName(_ raw: String) -> String {
+        let words = raw.unicodeScalars.split { $0.properties.isWhitespace }.map { word in
+            String(String.UnicodeScalarView(word.filter {
+                $0.properties.generalCategory != .control && !$0.properties.isBidiControl
+            }))
+        }
+        var name = ""
+        for character in words.filter({ !$0.isEmpty }).joined(separator: " ") {
+            guard name.unicodeScalars.count + character.unicodeScalars.count <= maxNameLength else { break }
+            name.append(character)
+        }
+        return name.trimmingCharacters(in: .whitespaces)
+    }
+
     public var url: URL {
         var c = URLComponents()
         c.scheme = Self.urlScheme
@@ -40,7 +57,7 @@ public struct Pairing: Codable, Equatable, Sendable {
               c.scheme == Self.urlScheme, c.host == "pair" else { return nil }
         func value(_ name: String) -> String? { c.queryItems?.first { $0.name == name }?.value }
         guard let id = value("id"), UUID(uuidString: id) != nil,
-              let name = value("name"), !name.isEmpty,
+              case let name = Self.plainName(value("name") ?? ""), !name.isEmpty,
               let hex = value("key"), hex.utf8.count == Self.keySize * 2 else { return nil }
         let digits = hex.compactMap(\.hexDigitValue)
         guard digits.count == Self.keySize * 2 else { return nil }

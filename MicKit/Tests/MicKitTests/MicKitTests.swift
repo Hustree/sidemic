@@ -32,6 +32,21 @@ final class MicKitTests: XCTestCase {
         }
     }
 
+    func testAMacNameFromALinkIsPlainText() {
+        func name(_ raw: String) -> String? {
+            Pairing(url: Pairing(macID: UUID().uuidString, macName: raw, key: Data(count: 32)).url)?.macName
+        }
+        XCTAssertEqual(name("JB's Mac Studio"), "JB's Mac Studio")
+        XCTAssertEqual(name("  Studio \n\n\t Mac\u{2028}2 "), "Studio Mac 2")
+        XCTAssertEqual(name("Studio\u{0}\u{7} Mac"), "Studio Mac")
+        XCTAssertEqual(name("\u{202E}oidutS\u{202C} \u{2066}Mac\u{2069}\u{200F}\u{61C}"), "oidutS Mac")
+        XCTAssertEqual(name(String(repeating: "a", count: 200)), String(repeating: "a", count: 63))
+        XCTAssertEqual(name(String(repeating: "a", count: 62) + " b"), String(repeating: "a", count: 62))
+        XCTAssertEqual(name("e" + String(repeating: "\u{301}", count: 500)) , nil, "one endless character")
+        XCTAssertEqual(name("Family 👨‍👩‍👧 Mac"), "Family 👨‍👩‍👧 Mac")
+        XCTAssertNil(name(" \u{202E}\n "))
+    }
+
     /// Ten simulated minutes with the iPhone clock running fast or slow by 200 ppm.
     func testClockDriftNeverCausesDropouts() {
         for ppm in [-200.0, 200.0] {
