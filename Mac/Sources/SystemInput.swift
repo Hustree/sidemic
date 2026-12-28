@@ -3,7 +3,7 @@ import Foundation
 
 /// The microphone macOS gives to apps that follow the system choice. Used from the main thread only.
 protocol SystemInputControlling: AnyObject {
-    /// Called on the main queue when the choice changes, whoever changed it.
+    /// Called on the main queue when the choice changes, whoever changed it, or a device comes or goes.
     var onChange: (() -> Void)? { get set }
     /// The UID of the chosen device.
     var current: String? { get }
@@ -18,15 +18,23 @@ final class SystemInput: SystemInputControlling, @unchecked Sendable {
         mScope: kAudioObjectPropertyScopeGlobal,
         mElement: kAudioObjectPropertyElementMain)
 
+    private var devicesAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDevices,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+
     init() {
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.onChange?() }
         self.listener = listener
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &devicesAddress, .main, listener)
     }
 
     deinit {
         guard let listener else { return }
         AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+        AudioObjectRemovePropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject), &devicesAddress, .main, listener)
     }
 
     var current: String? {

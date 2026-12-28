@@ -23,6 +23,9 @@ public struct Pairing: Codable, Equatable, Sendable {
         return Pairing(macID: UUID().uuidString, macName: macName, key: Data(bytes))
     }
 
+    /// The same Mac and key. The name is only a label, and older versions saved it differently.
+    public func isSameMac(as other: Pairing?) -> Bool { macID == other?.macID && key == other?.key }
+
     static let maxNameLength = 63
 
     /// A link can come from anywhere, so the name it carries is cut down to ordinary text before anyone reads it.

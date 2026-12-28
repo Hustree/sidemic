@@ -84,6 +84,13 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.pendingPairing)
     }
 
+    func testANameSavedByAnOlderVersionIsStillTheSameMac() {
+        let studio = Pairing.studio
+        let (model, _, _) = make(Pairing(macID: studio.macID, macName: "Studio  Mac ", key: studio.key))
+        model.handle(studio.url)
+        XCTAssertNil(model.pendingPairing)
+    }
+
     func testInvalidLinkShowsPlainMessage() throws {
         let (model, store, _) = make(.studio)
         model.handle(try XCTUnwrap(URL(string: "sidemic://pair?id=nope")))

@@ -49,6 +49,8 @@ final class InputSwitcher {
     /// The user has switched or said no. Lasts until the earlier microphone is back,
     /// so a short Wi-Fi drop neither asks again nor moves the input.
     @ObservationIgnored private var isSettled = false
+    /// The earlier microphone was unplugged when it was time to go back to it.
+    @ObservationIgnored private var isRestoreDue = false
     @ObservationIgnored private var restoreTimer: Timer?
     @ObservationIgnored private var noticeTimer: Timer?
 
@@ -71,7 +73,7 @@ final class InputSwitcher {
 
     func start() {
         input.onChange = { [weak self] in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolated { self?.inputChanged() }
         }
         restorePrevious()
         refresh()
@@ -81,6 +83,7 @@ final class InputSwitcher {
         guard isPlaying != self.isPlaying else { return }
         self.isPlaying = isPlaying
         if isPlaying {
+            isRestoreDue = false
             restoreTimer?.invalidate()
             restoreTimer = nil
             begin()
@@ -156,14 +159,23 @@ final class InputSwitcher {
 
     private func restorePrevious() {
         guard let previous = defaults.string(forKey: Self.previousKey) else { return }
-        defaults.removeObject(forKey: Self.previousKey)
+        let wasDue = isRestoreDue
+        isRestoreDue = false
         if input.current != Self.uid {
+            defaults.removeObject(forKey: Self.previousKey)
             log.write("Mac input: left as chosen by the user")
         } else if input.select(previous) {
+            defaults.removeObject(forKey: Self.previousKey)
             log.write("Mac input: back to the earlier microphone")
         } else {
-            log.write("Mac input: the earlier microphone is not connected")
+            isRestoreDue = true
+            if !wasDue { log.write("Mac input: the earlier microphone is not connected") }
         }
+        refresh()
+    }
+
+    private func inputChanged() {
+        if isRestoreDue { restorePrevious() }
         refresh()
     }
 

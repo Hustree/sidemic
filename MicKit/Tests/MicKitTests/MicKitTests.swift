@@ -18,7 +18,7 @@ final class MicKitTests: XCTestCase {
     }
 
     func testPairingURLRoundTrip() {
-        let pairing = Pairing.generate(macName: "JB's Mac & Studio")
+        let pairing = Pairing.generate(macName: "Sam's Mac & Studio")
         XCTAssertEqual(Pairing(url: pairing.url), pairing)
         XCTAssertNotEqual(pairing.key, Pairing.generate(macName: "x").key)
     }
@@ -36,7 +36,7 @@ final class MicKitTests: XCTestCase {
         func name(_ raw: String) -> String? {
             Pairing(url: Pairing(macID: UUID().uuidString, macName: raw, key: Data(count: 32)).url)?.macName
         }
-        XCTAssertEqual(name("JB's Mac Studio"), "JB's Mac Studio")
+        XCTAssertEqual(name("Sam's Mac Studio"), "Sam's Mac Studio")
         XCTAssertEqual(name("  Studio \n\n\t Mac\u{2028}2 "), "Studio Mac 2")
         XCTAssertEqual(name("Studio\u{0}\u{7} Mac"), "Studio Mac")
         XCTAssertEqual(name("\u{202E}oidutS\u{202C} \u{2066}Mac\u{2069}\u{200F}\u{61C}"), "oidutS Mac")
@@ -152,9 +152,9 @@ final class MicKitTests: XCTestCase {
         idle.cancel(); client.stop(); server.stop()
     }
 
-    func testAConnectionWithoutAudioIsClosedAfterTheDeadline() {
+    func testAConnectionWithoutTheKeyIsClosedAfterTheDeadline() {
         let pairing = Pairing.generate(macName: "Test")
-        let server = MicServer(pairing: pairing, maxPending: 8, headerTimeout: 1)
+        let server = MicServer(pairing: pairing, maxPending: 8, keyTimeout: 1)
         server.start()
         let closed = expectation(description: "closed by the Mac")
         let idle = silentConnection(to: pairing) { closed.fulfill() }
@@ -162,9 +162,30 @@ final class MicKitTests: XCTestCase {
         idle.cancel(); server.stop()
     }
 
+    func testAPairedIPhoneMayWaitWithoutAudio() {
+        let pairing = Pairing.generate(macName: "Test")
+        let server = MicServer(pairing: pairing, maxPending: 8, keyTimeout: 1)
+        let client = MicClient(pairing: pairing)
+        let refused = expectation(description: "refused")
+        refused.isInverted = true
+        server.onEvent = { if case .refused = $0 { refused.fulfill() } }
+        let connected = expectation(description: "connected")
+        connected.assertForOverFulfill = false
+        client.onStateChange = { if $0 == .connected { connected.fulfill() } }
+        server.start(); client.start()
+        wait(for: [connected], timeout: 10)
+        wait(for: [refused], timeout: 2.5)
+        let streaming = expectation(description: "streaming on the same connection")
+        streaming.assertForOverFulfill = false
+        server.onPacket = { _ in streaming.fulfill() }
+        client.send(AudioPacket(isMuted: false, sampleRate: 48_000, samples: [1, 2, 3]))
+        wait(for: [streaming], timeout: 5)
+        client.stop(); server.stop()
+    }
+
     func testWaitingConnectionsAreCapped() {
         let pairing = Pairing.generate(macName: "Test")
-        let server = MicServer(pairing: pairing, maxPending: 4, headerTimeout: 60)
+        let server = MicServer(pairing: pairing, maxPending: 4, keyTimeout: 60)
         server.start()
         let closed = expectation(description: "extras closed")
         closed.expectedFulfillmentCount = 8
@@ -177,7 +198,7 @@ final class MicKitTests: XCTestCase {
 
     func testPairedClientStillConnectsDuringAFlood() {
         let pairing = Pairing.generate(macName: "Test")
-        let server = MicServer(pairing: pairing, maxPending: 8, headerTimeout: 60)
+        let server = MicServer(pairing: pairing, maxPending: 8, keyTimeout: 60)
         let client = MicClient(pairing: pairing)
         let packet = AudioPacket(isMuted: false, sampleRate: 48_000, samples: [1, 2, 3])
         server.start()

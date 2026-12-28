@@ -55,16 +55,16 @@ public final class MicServer {
     private var pending: [Pending] = []
     private var isStopped = true
     private let maxPending: Int
-    private let headerTimeout: TimeInterval
+    private let keyTimeout: TimeInterval
 
     public convenience init(pairing: Pairing) {
-        self.init(pairing: pairing, maxPending: 8, headerTimeout: 5)
+        self.init(pairing: pairing, maxPending: 8, keyTimeout: 5)
     }
 
-    init(pairing: Pairing, maxPending: Int, headerTimeout: TimeInterval) {
+    init(pairing: Pairing, maxPending: Int, keyTimeout: TimeInterval) {
         self.pairing = pairing
         self.maxPending = maxPending
-        self.headerTimeout = headerTimeout
+        self.keyTimeout = keyTimeout
     }
 
     public func start() {
@@ -126,7 +126,8 @@ public final class MicServer {
     }
 
     /// Which waiting connection makes room for a new one. Those without the key go before those with it, then the
-    /// address holding the most loses its oldest, so one noisy device cannot push out the iPhone.
+    /// address holding the most loses its oldest, so a device at one address cannot push out the iPhone. One that
+    /// uses many addresses still can.
     static func victim(among waiting: [(host: String, isReady: Bool)]) -> Int? {
         let unproven = waiting.indices.filter { !waiting[$0].isReady }
         let candidates = unproven.isEmpty ? Array(waiting.indices) : unproven
@@ -146,9 +147,11 @@ public final class MicServer {
             drop(pending[index].connection, "too many waiting connections")
         }
         pending.append(Pending(connection: connection, host: Self.host(of: connection)))
-        queue.asyncAfter(deadline: .now() + headerTimeout) { [weak self, weak connection] in
-            guard let self, let connection, self.pending.contains(where: { $0.connection === connection }) else { return }
-            self.drop(connection, "no audio in time")
+        queue.asyncAfter(deadline: .now() + keyTimeout) { [weak self, weak connection] in
+            // One that holds the key may stay silent: an iPhone in a phone call has no audio to send yet.
+            guard let self, let connection,
+                  self.pending.contains(where: { $0.connection === connection && !$0.isReady }) else { return }
+            self.drop(connection, "no pairing key in time")
         }
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             guard let self, let connection else { return }

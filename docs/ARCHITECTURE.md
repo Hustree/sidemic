@@ -47,7 +47,7 @@ and shown as a QR code. The iPhone reads it with the in-app scanner, or receives
 - TCP with no delay, keepalive (idle 2 s, interval 1 s, 3 probes), 5 s connect timeout, service class interactive voice.
 - TLS with a pre-shared key: the 32-byte key, identity the pairing UUID, ciphersuite `TLS_PSK_WITH_AES_128_GCM_SHA256`, maximum version TLS 1.2. The code adds this suite and sets no minimum version.
 - One iPhone is played at a time. A connection takes over when its audio starts, not when it opens, so a leftover retry does not cut off the one in use.
-- At most 8 connections wait at a time, and one that sends no audio within 5 seconds is closed. When the list is full, connections that have not proved they hold the key go first.
+- At most 8 connections wait at a time, and one that does not prove within 5 seconds that it holds the key is closed. When the list is full, connections that have not proved they hold the key go first.
 - Data flows one way, iPhone to Mac. The iPhone drops new blocks while 20 are still unsent, because old audio is worthless on a live call, and reconnects after a failure.
 
 ### Packet format
@@ -92,5 +92,5 @@ The Mac app does not talk to the driver directly. It plays into it like any audi
 |---|---|---|
 | Own virtual device | Any Mac app can pick SideMic as a microphone, and the driver code is small enough to read | Installing it needs an administrator and restarts Core Audio |
 | Pre-shared key, not certificates | The QR code is the whole trust setup: a device without it cannot connect | One key shared by all paired iPhones, no forward secrecy, no per-device removal |
-| Mac app not sandboxed | Set in [Mac/project.yml](../Mac/project.yml). No reason is recorded in the repository | No sandbox limit on the app if it has a bug |
+| Mac app not sandboxed | Set in [Mac/project.yml](../Mac/project.yml). It comes from outside the Mac App Store, so a sandbox is not required | No sandbox limit on the app if it has a bug |
 | TCP with drop-if-behind | Ordered, encrypted stream from the system's networking | A lost packet delays those behind it, which the buffer turns into a dropout or skip |

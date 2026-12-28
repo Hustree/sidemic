@@ -134,7 +134,7 @@ final class AppModel {
             return
         }
         scan = nil
-        guard new != pairing else { return }
+        guard !new.isSameMac(as: pairing) else { return }
         pendingPairing = new
         isPendingFromLink = false
         if pairing == nil { confirmPairing() }
@@ -154,7 +154,7 @@ final class AppModel {
         if mic.isChecking { mic.stop() }
         if isPairingUnreadable { readPairing() }
         guard !isPairingUnreadable else { return }
-        guard new != pairing else { return }
+        guard !new.isSameMac(as: pairing) else { return }
         // So does the confirm screen.
         mic.stop()
         isShowingSettings = false

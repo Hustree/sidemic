@@ -146,6 +146,48 @@ final class InputAndLogTests: XCTestCase {
         XCTAssertEqual(h.input.current, "Headset")
     }
 
+    func testAnUnpluggedMicrophoneIsPutBackWhenItReturns() {
+        let h = Harness { $0.automatic() }
+        h.server.onConnectedChange?(true)
+        h.input.devices.remove("Desk")
+        h.server.onConnectedChange?(false)
+        pause(0.2)
+        XCTAssertEqual(h.input.current, sideMic)
+        h.input.onChange?()
+        h.input.devices.insert("Desk")
+        h.input.onChange?()
+        XCTAssertEqual(h.input.current, "Desk")
+        XCTAssertFalse(h.model.input.isSelected)
+        XCTAssertEqual(h.log.lines.filter { $0.contains("not connected") }.count, 1)
+    }
+
+    func testAReturningMicrophoneDoesNotInterruptANewSession() {
+        let h = Harness { $0.automatic() }
+        h.server.onConnectedChange?(true)
+        h.input.devices.remove("Desk")
+        h.server.onConnectedChange?(false)
+        pause(0.2)
+        h.server.onConnectedChange?(true)
+        h.input.devices.insert("Desk")
+        h.input.onChange?()
+        XCTAssertEqual(h.input.current, sideMic)
+        h.server.onConnectedChange?(false)
+        pause(0.2)
+        XCTAssertEqual(h.input.current, "Desk")
+    }
+
+    func testAChoiceByHandEndsTheWaitForTheOldMicrophone() {
+        let h = Harness { $0.automatic() }
+        h.server.onConnectedChange?(true)
+        h.input.devices.remove("Desk")
+        h.server.onConnectedChange?(false)
+        pause(0.2)
+        XCTAssertTrue(h.input.select("Headset"))
+        h.input.devices.insert("Desk")
+        XCTAssertTrue(h.input.select(sideMic))
+        XCTAssertEqual(h.input.current, sideMic, "picked by hand, so it stays")
+    }
+
     func testLogTellsTheStoryWithoutSecrets() {
         let h = Harness()
         h.server.onEvent?(.listening)
