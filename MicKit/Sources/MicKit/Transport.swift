@@ -1,6 +1,7 @@
 import dnssd
 import Foundation
 import Network
+import os
 import Security
 
 public enum MicTransport {
@@ -235,8 +236,21 @@ public final class MicClient {
     /// Why the Mac cannot be reached, when the iPhone itself is the cause.
     public enum Problem: Equatable { case localNetworkDenied, noLocalNetwork }
 
-    public var onStateChange: ((State) -> Void)?
-    public var onProblemChange: ((Problem?) -> Void)?
+    /// The app sets and clears these on its own thread while the client's queue calls them.
+    public var onStateChange: ((State) -> Void)? {
+        get { handlers.withLockUnchecked { $0.state } }
+        set { handlers.withLockUnchecked { $0.state = newValue } }
+    }
+    public var onProblemChange: ((Problem?) -> Void)? {
+        get { handlers.withLockUnchecked { $0.problem } }
+        set { handlers.withLockUnchecked { $0.problem = newValue } }
+    }
+
+    private struct Handlers {
+        var state: ((State) -> Void)?
+        var problem: ((Problem?) -> Void)?
+    }
+    private let handlers = OSAllocatedUnfairLock(uncheckedState: Handlers())
 
     /// Audio older than this is worthless on a live call, so packets are dropped instead of queued.
     private static let maxUnsentPackets = 20

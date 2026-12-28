@@ -122,6 +122,23 @@ final class MicKitTests: XCTestCase {
         client.stop(); server.stop()
     }
 
+    /// The app drops its handlers on the main thread while the client's queue may be calling them.
+    /// The race only shows with `swift test --sanitize=thread`.
+    func testHandlersMayBeReplacedWhileTheClientRuns() {
+        let client = MicClient(pairing: .generate(macName: "Test"))
+        for _ in 0..<500 {
+            client.onStateChange = { _ in }
+            client.onProblemChange = { _ in }
+            client.start()
+            client.onStateChange = nil
+            client.onProblemChange = nil
+            client.stop()
+        }
+        let settled = expectation(description: "queue settled")
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1) { settled.fulfill() }
+        wait(for: [settled], timeout: 5)
+    }
+
     func testProblemNamesTheCauseOnThisDevice() {
         XCTAssertEqual(MicClient.problem(isDenied: true, interfaces: [.wifi]), .localNetworkDenied)
         XCTAssertEqual(MicClient.problem(isDenied: false, interfaces: [.cellular]), .noLocalNetwork)

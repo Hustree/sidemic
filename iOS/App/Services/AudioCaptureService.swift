@@ -1,4 +1,5 @@
 import AVFoundation
+import os
 
 struct CaptureError: LocalizedError {
     var errorDescription: String? {
@@ -9,8 +10,21 @@ struct CaptureError: LocalizedError {
 /// Microphone capture for the lowest practical delay.
 /// The audio thread only copies samples into a ring. A separate queue turns them into blocks.
 final class AudioCaptureService: AudioCapturing, @unchecked Sendable {
-    var onBlock: ((CapturedBlock) -> Void)?
-    var onEvent: ((CaptureEvent) -> Void)?
+    /// The app sets and clears these on the main thread while the capture queues call them.
+    var onBlock: ((CapturedBlock) -> Void)? {
+        get { handlers.withLockUnchecked { $0.block } }
+        set { handlers.withLockUnchecked { $0.block = newValue } }
+    }
+    var onEvent: ((CaptureEvent) -> Void)? {
+        get { handlers.withLockUnchecked { $0.event } }
+        set { handlers.withLockUnchecked { $0.event = newValue } }
+    }
+
+    private struct Handlers {
+        var block: ((CapturedBlock) -> Void)?
+        var event: ((CaptureEvent) -> Void)?
+    }
+    private let handlers = OSAllocatedUnfairLock(uncheckedState: Handlers())
 
     /// All engine and session state is touched only on this queue.
     private let control = DispatchQueue(label: "sidemic.capture.control", qos: .userInitiated)
