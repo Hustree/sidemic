@@ -47,6 +47,7 @@ and shown as a QR code. The iPhone reads it with the in-app scanner, or receives
 - TCP with no delay, keepalive (idle 2 s, interval 1 s, 3 probes), 5 s connect timeout, service class interactive voice.
 - TLS with a pre-shared key: the 32-byte key, identity the pairing UUID, ciphersuite `TLS_PSK_WITH_AES_128_GCM_SHA256`, maximum version TLS 1.2. The code adds this suite and sets no minimum version.
 - One iPhone is played at a time. A connection takes over when its audio starts, not when it opens, so a leftover retry does not cut off the one in use.
+- At most 8 connections wait at a time, and one that sends no audio within 5 seconds is closed. When the list is full, connections that have not proved they hold the key go first.
 - Data flows one way, iPhone to Mac. The iPhone drops new blocks while 20 are still unsent, because old audio is worthless on a live call, and reconnects after a failure.
 
 ### Packet format

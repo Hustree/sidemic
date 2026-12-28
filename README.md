@@ -17,11 +17,14 @@ To check a download before you run it, see [docs/VERIFY.md](docs/VERIFY.md). Set
 
 ## Versions
 
-The published Mac installer is 1.0.0 (tag `v1.0.0`). The `main` branch is newer (Mac app 1.1.0). These are in `main` and **not** in the 1.0.0 download:
+The published Mac installer is 1.0.0 (tag `v1.0.0`). The `main` branch is newer (Mac app 1.1.1, iPhone app 1.0.1). These are in `main` and **not** in the 1.0.0 download:
 
 - Asking to switch the Mac's sound input to SideMic, switching it, and putting the old one back ([InputSwitcher.swift](Mac/Sources/InputSwitcher.swift)).
 - The log file and the Show log button ([EventLog.swift](Mac/Sources/EventLog.swift)).
 - Starting the audio engine once with silence when the app opens, so the first words are not lost ([AudioOutput.swift](Mac/Sources/AudioOutput.swift)).
+- Hiding the pairing code once an iPhone has connected, until you ask for it ([PanelView.swift](Mac/Sources/PanelView.swift)).
+- Closing connections that send no audio within 5 seconds, and keeping at most 8 waiting ([Transport.swift](MicKit/Sources/MicKit/Transport.swift)).
+- On the iPhone: saying when a pairing came from a link, and stopping the microphone when a link opens that screen ([PairConfirmView.swift](iOS/App/Features/Pairing/PairConfirmView.swift)).
 
 With 1.0.0, choose SideMic as the microphone yourself. To read the code behind the download, check out `v1.0.0`.
 
@@ -44,7 +47,7 @@ The Mac makes a random key and shows it in a QR code. The iPhone scans it, finds
 |---|---|
 | No analytics, accounts or project server. The apps use no third-party code; only the driver does (libASPL). | [Package.swift](MicKit/Package.swift), [iOS/project.yml](iOS/project.yml), [Mac/project.yml](Mac/project.yml), [Driver/CMakeLists.txt](Driver/CMakeLists.txt). The only web addresses in the app code are in [AppLinks.swift](iOS/App/App/AppLinks.swift): text you can type, and a privacy link you can tap. The iPhone [privacy manifest](iOS/App/Resources/PrivacyInfo.xcprivacy) declares no tracking and no collected data. |
 | Audio goes to the paired Mac, found on the local network. | `MicClient.connect` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift) connects only to the `_sidemic._tcp` service in `local.` that is named after the paired Mac's ID. |
-| The connection is encrypted and needs the key. | `MicTransport.parameters` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift). Test `testWrongKeyCannotConnect` in [MicKitTests.swift](MicKit/Tests/MicKitTests/MicKitTests.swift). |
+| The connection is encrypted and needs the key. | `MicTransport.parameters` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift). [TLSTests.swift](MicKit/Tests/MicKitTests/TLSTests.swift) checks that each end refuses a wrong key, a certificate instead of the key, and an unencrypted peer. |
 | Muted sends silence. | `blockHandler` in [MicViewModel.swift](iOS/App/Features/Mic/MicViewModel.swift) replaces the samples with zeros on the iPhone, before the network. Test `testMuteSendsZerosAndUnmuteRestores` in [MicViewModelTests.swift](iOS/Tests/MicViewModelTests.swift). The microphone stays open while muted. |
 | SideMic does not record audio. | Audio lives only in short memory buffers: [SampleRing.swift](iOS/App/Services/SampleRing.swift), [PlayoutBuffer.swift](MicKit/Sources/MicKit/PlayoutBuffer.swift), [Driver.cpp](Driver/Driver.cpp). The one file the Mac code writes itself is the text log in [EventLog.swift](Mac/Sources/EventLog.swift) (`main` only), which holds events, not audio. |
 | The Mac app does not use a Mac microphone. | It plays into the SideMic device only ([AudioOutput.swift](Mac/Sources/AudioOutput.swift)), and [Mac/project.yml](Mac/project.yml) declares no microphone usage text and no microphone entitlement. |
