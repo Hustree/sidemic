@@ -55,6 +55,7 @@ final class AppModel {
 
     let input: InputSwitcher
     let log: EventLogging
+    private let refusals: RefusalLog
     private let store: PairingStoring
     private let history: PairingHistory
     private let audio: AudioOutputting
@@ -80,6 +81,7 @@ final class AppModel {
         self.playout = playout
         self.input = input
         self.log = log
+        refusals = RefusalLog(log: log)
         self.computerName = computerName
         self.makeServer = makeServer
         hasConnected = history.hasConnected
@@ -223,10 +225,11 @@ final class AppModel {
                 self.isMuted = muted
             }
         }
+        let refusals = refusals
         server.onEvent = { event in
             switch event {
             case .listening: log.write("Network: ready for an iPhone")
-            case .refused(let reason): log.write("Device refused before any audio: \(reason)")
+            case .refused(let reason): refusals.refused(reason)
             case .ended(let reason): log.write("iPhone disconnected: \(reason)")
             }
         }

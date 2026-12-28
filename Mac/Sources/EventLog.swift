@@ -48,3 +48,31 @@ final class EventLog: EventLogging, @unchecked Sendable {
         try? files.moveItem(at: url, to: older)
     }
 }
+
+/// Any device on the network can be refused as often as it likes, so that writes at most one line a minute.
+final class RefusalLog: @unchecked Sendable {
+    private let log: EventLogging
+    private let now: () -> Date
+    private let lock = NSLock()
+    private var lastLine: Date?
+    private var hidden = 0
+
+    init(log: EventLogging, now: @escaping () -> Date = Date.init) {
+        self.log = log
+        self.now = now
+    }
+
+    func refused(_ reason: String) {
+        lock.withLock {
+            let time = now()
+            if let lastLine, time.timeIntervalSince(lastLine) < 60 {
+                hidden += 1
+                return
+            }
+            let more = hidden > 0 ? " (\(hidden) more not shown)" : ""
+            lastLine = time
+            hidden = 0
+            log.write("Device refused before any audio: \(reason)\(more)")
+        }
+    }
+}

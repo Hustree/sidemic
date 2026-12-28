@@ -113,6 +113,28 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(h.model.state, .notPaired, "late news from the old server is ignored")
     }
 
+    func testRepeatedRefusalsWriteOneLine() {
+        let h = Harness()
+        for _ in 0..<500 { h.server.onEvent?(.refused("no audio in time")) }
+        XCTAssertEqual(h.log.lines.filter { $0.contains("refused") }.count, 1)
+    }
+
+    func testRefusalsAreCountedAndReportedOncePerMinute() {
+        var now = Date(timeIntervalSince1970: 0)
+        let log = FakeLog()
+        let refusals = RefusalLog(log: log, now: { now })
+        for _ in 0..<3 { refusals.refused("closed") }
+        now += 59
+        refusals.refused("closed")
+        XCTAssertEqual(log.lines, ["Device refused before any audio: closed"])
+        now += 1
+        refusals.refused("reset")
+        XCTAssertEqual(log.lines.last, "Device refused before any audio: reset (3 more not shown)")
+        now += 60
+        refusals.refused("reset")
+        XCTAssertEqual(log.lines.last, "Device refused before any audio: reset")
+    }
+
     func testDisplayNameComesFromTheBuildSetting() {
         XCTAssertFalse(AppName.display.isEmpty)
         XCTAssertTrue(PanelState.live.menuLabel.hasPrefix(AppName.display))
