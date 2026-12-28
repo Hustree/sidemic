@@ -23,8 +23,9 @@ The published Mac installer is 1.0.0 (tag `v1.0.0`). The `main` branch is newer 
 - The log file and the Show log button ([EventLog.swift](Mac/Sources/EventLog.swift)).
 - Starting the audio engine once with silence when the app opens, so the first words are not lost ([AudioOutput.swift](Mac/Sources/AudioOutput.swift)).
 - Hiding the pairing code once an iPhone has connected, until you ask for it ([PanelView.swift](Mac/Sources/PanelView.swift)).
-- Closing connections that send no audio within 5 seconds, and keeping at most 8 waiting ([Transport.swift](MicKit/Sources/MicKit/Transport.swift)).
+- Closing connections that do not prove within 5 seconds that they hold the key, and keeping at most 8 waiting ([Transport.swift](MicKit/Sources/MicKit/Transport.swift)).
 - On the iPhone: saying when a pairing came from a link, and stopping the microphone when a link opens that screen ([PairConfirmView.swift](iOS/App/Features/Pairing/PairConfirmView.swift)).
+- Shipping the Apple licence notices inside the driver, and leaving build folder names out of the Mac app.
 
 With 1.0.0, choose SideMic as the microphone yourself. To read the code behind the download, check out `v1.0.0`.
 
@@ -47,13 +48,13 @@ The Mac makes a random key and shows it in a QR code. The iPhone scans it, finds
 |---|---|
 | No analytics, accounts or project server. The apps use no third-party code; only the driver does (libASPL). | [Package.swift](MicKit/Package.swift), [iOS/project.yml](iOS/project.yml), [Mac/project.yml](Mac/project.yml), [Driver/CMakeLists.txt](Driver/CMakeLists.txt). The only web addresses in the app code are in [AppLinks.swift](iOS/App/App/AppLinks.swift): text you can type, and a privacy link you can tap. The iPhone [privacy manifest](iOS/App/Resources/PrivacyInfo.xcprivacy) declares no tracking and no collected data. |
 | Audio goes to the paired Mac, found on the local network. | `MicClient.connect` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift) connects only to the `_sidemic._tcp` service in `local.` that is named after the paired Mac's ID. |
-| The connection is encrypted and needs the key. | `MicTransport.parameters` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift). [TLSTests.swift](MicKit/Tests/MicKitTests/TLSTests.swift) checks that each end refuses a wrong key, a certificate instead of the key, and an unencrypted peer. |
+| The connection is encrypted and needs the key. | `MicTransport.parameters` in [Transport.swift](MicKit/Sources/MicKit/Transport.swift). [TLSTests.swift](MicKit/Tests/MicKitTests/TLSTests.swift) checks that each end refuses a wrong key, that the iPhone refuses a server with a certificate instead of the key, and that the Mac refuses a client with no key or no encryption. |
 | Muted sends silence. | `blockHandler` in [MicViewModel.swift](iOS/App/Features/Mic/MicViewModel.swift) replaces the samples with zeros on the iPhone, before the network. Test `testMuteSendsZerosAndUnmuteRestores` in [MicViewModelTests.swift](iOS/Tests/MicViewModelTests.swift). The microphone stays open while muted. |
 | SideMic does not record audio. | Audio lives only in short memory buffers: [SampleRing.swift](iOS/App/Services/SampleRing.swift), [PlayoutBuffer.swift](MicKit/Sources/MicKit/PlayoutBuffer.swift), [Driver.cpp](Driver/Driver.cpp). The one file the Mac code writes itself is the text log in [EventLog.swift](Mac/Sources/EventLog.swift) (`main` only), which holds events, not audio. |
 | The Mac app does not use a Mac microphone. | It plays into the SideMic device only ([AudioOutput.swift](Mac/Sources/AudioOutput.swift)), and [Mac/project.yml](Mac/project.yml) declares no microphone usage text and no microphone entitlement. |
 | What the installer puts on your Mac. | `/Applications/SideMic.app` and `/Library/Audio/Plug-Ins/HAL/SideMic.driver`: [build-mac.sh](scripts/build-mac.sh). |
 | What runs as root. | The installer, including one [postinstall script](scripts/pkg/postinstall) that restarts Core Audio. The source adds no launch daemon or login item. The driver is loaded by Core Audio, not by the app, and [Driver.cpp](Driver/Driver.cpp) has no network or file code of its own. |
-| The Mac app is not sandboxed. | `ENABLE_APP_SANDBOX: false` in [Mac/project.yml](Mac/project.yml); the hardened runtime is on. It is distributed outside the Mac App Store. The repository records no technical reason that would force this, so treat the app as having the same access as other unsandboxed apps you run. |
+| The Mac app is not sandboxed. | `ENABLE_APP_SANDBOX: false` in [Mac/project.yml](Mac/project.yml); the hardened runtime is on. It comes from outside the Mac App Store, which does not allow installing an audio driver like this one. The app has the same access as other unsandboxed apps you run. |
 
 You can also ask an AI assistant to do the reading. Start it in a clone of this repository:
 
@@ -69,7 +70,7 @@ It can miss things or be wrong, so ask for file names and line numbers and look 
 - **Scan inside the app.** Prefer Scan to connect in SideMic over the iPhone's Camera app. The Camera app passes the key on as a `sidemic://` link, and iOS does not reserve a link scheme for one app. A link can also reach you from a web page or message, so do not pair from one you did not ask for.
 - **Other Mac apps can listen.** Any app with microphone access can record the SideMic input.
 - **Other Mac apps can also speak.** The device has an output side (that is how SideMic feeds it), so any app that plays into it is heard on the SideMic microphone.
-- **Your network can see that SideMic is there.** The Bonjour service is named with a random ID, and traffic timing is visible.
+- **Your network can see that SideMic is there.** The Bonjour service is named with a random ID, but its records also carry your Mac's network name. Traffic timing is visible.
 - **Not independently audited.**
 - **A signed download cannot match your own build byte for byte.** Signing and timestamps change the files, and Apple processes App Store builds. For the Mac installer, [docs/VERIFY.md](docs/VERIFY.md) shows how close 1.0.0 comes once signatures are removed. There is no such comparison for the iPhone app.
 
@@ -86,7 +87,7 @@ brew install xcodegen cmake
 Shared code:
 
 ```sh
-cd MicKit && swift test --parallel
+(cd MicKit && swift test --parallel)
 ```
 
 Driver (the first build downloads libASPL from GitHub at a pinned commit):

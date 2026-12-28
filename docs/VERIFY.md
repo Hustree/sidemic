@@ -116,7 +116,7 @@ in a different folder:
 | `Info.plist` (with version numbers), `PkgInfo`, icon, `Assets.car`, libASPL licence | identical |
 | Linked libraries, symbol names, text strings, disassembled code | identical |
 | Driver program, both architectures, after the steps above | identical, 0 bytes differ |
-| App program, both architectures, after the steps above | 16 bytes differ: the build's UUID |
+| App program, both architectures, after the steps above | 15 or 16 bytes differ: the build's UUID |
 
 ### What cannot match
 

@@ -23,7 +23,7 @@ Run the SideMic installer on your Mac, then open SideMic. It shows a code. Open 
 
 **Microphone access is off.** On iPhone, open Settings, Apps, SideMic and turn on Microphone.
 
-**Camera access is off.** On iPhone, open Settings, Apps, SideMic and turn on Camera, or scan the code with the Camera app and tap the SideMic link.
+**Camera access is off.** On iPhone, open Settings, Apps, SideMic and turn on Camera, or scan the code with the Camera app and tap the SideMic link. Scanning inside SideMic is safer.
 
 **SideMic is not in my app's microphone list.** Quit and reopen that app. If it is still missing, restart the Mac.
 
@@ -40,7 +40,7 @@ On the iPhone, open Settings, tap Unpair, then delete the app. On the Mac, quit 
     sudo rm -rf /Applications/SideMic.app /Library/Audio/Plug-Ins/HAL/SideMic.driver
     sudo killall coreaudiod
 
-The small log stays in your Library folder, under Logs, SideMic. You can delete it.
+Your pairing, settings and, in later versions, a small log stay on the Mac. The [README](../README.md#uninstall) shows how to remove them.
 
 [Privacy policy](https://joshua-bascos.vercel.app/sidemic/privacy)
 

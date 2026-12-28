@@ -5,3 +5,4 @@
 - Both are solid and monochrome. Never add gradients, glows, tilts or outlines, and do not set the logo in another font.
 - Never use a tall capsule, or a rounded head on a stem, as a microphone shape anywhere in the product.
 - **Screenshots:** `store/screens/` holds the iPhone screens used in the README and by `scripts/store-art.sh`.
+- **Link preview:** `social-preview.png`, 1280 by 640, for GitHub and the website.

@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Report it privately through GitHub: open this repository's **Security** tab, then **Report a vulnerability**. Please do not open a public issue.
+Report it privately through GitHub: open this repository's **Security** tab, then **Report a vulnerability**. If you have no GitHub account, use the email address on the [SideMic page](https://joshua-bascos.vercel.app/sidemic). Please do not open a public issue.
 
 Say which version you used, what you did and what happened. Never include your pairing code, key or URL.
 
@@ -16,7 +16,7 @@ Problems in iOS, macOS or libASPL itself belong with their owners, though a note
 
 ## Supported versions
 
-Fixes go to the latest release and to `main`. Older releases are not patched.
+Fixes land on `main` first, then in the next release. Older releases are not patched. The published 1.0.0 Mac app and 1.0 iPhone app do not have the changes listed in the [README](README.md#versions) yet.
 
 ## Known limits
 

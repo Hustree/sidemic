@@ -42,7 +42,7 @@ xcrun simctl list devices available   # pick an iPhone ID
 ## Hard rules
 
 - **Realtime audio threads.** iPhone capture block: copy into the ring only, no allocation, locks, logging or async work. Driver I/O handlers: atomics only, no locks or allocation. Mac render block: only `PlayoutBuffer.render`; add nothing that allocates, logs or waits beyond its existing short lock.
-- **Never log or print** the pairing key, the pairing URL, audio, or the names of people, Macs or microphones. Command output that could repeat the URL is discarded.
+- **Never log or print** the pairing key, the pairing URL, audio, or the names of people, Macs or microphones. Discard the output of any command that takes the pairing URL, such as `simctl openurl`.
 - **Mute happens on the iPhone**, before sending. Real samples must not leave the phone while muted.
 - **Audio is never written to disk**, and no analytics, accounts or server calls are added.
 - **No third-party packages** except libASPL in the driver, pinned by commit.
@@ -54,7 +54,7 @@ xcrun simctl list devices available   # pick an iPhone ID
   - Install paths `/Applications/SideMic.app`, `/Library/Audio/Plug-Ins/HAL/SideMic.driver`
 - **Wire format compatibility.** The released iPhone app and Mac installer must keep working with each other and with new builds. Do not change the packet header, TLS setup or pairing URL without a compatible path.
 - **Colours come from theme tokens** (`iOS/App/DesignSystem/`, `Mac/Sources/Theme.swift`). Never a literal colour in feature code.
-- **Do not type the app name into iPhone text.** Use `AppInfo.name` (Mac: `AppName.display`). [SourceRuleTests](iOS/Tests/SourceRuleTests.swift) checks this and the colour rule.
+- **Do not type the app name into iPhone text.** Use `AppInfo.name` (Mac: `AppName.display`). [SourceRuleTests](iOS/Tests/SourceRuleTests.swift) checks this and the colour rule in `iOS/App` only, so check Mac code yourself.
 
 ## Design and writing
 
@@ -69,6 +69,7 @@ Do not do any of these on your own:
 
 - Use `sudo`, install or remove the driver or package, or restart Core Audio
 - Sign, notarise, upload, tag or release anything (`scripts/notarise-mac.sh`, `scripts/testflight.sh`)
+- Open the built Mac app: it shares the pairing and settings of an installed SideMic
 - Change signing settings, fixed identifiers or the wire format
 - Add a dependency or a permission
 
