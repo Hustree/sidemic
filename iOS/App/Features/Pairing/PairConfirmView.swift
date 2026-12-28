@@ -3,6 +3,7 @@ import SwiftUI
 struct PairConfirmView: View {
     let macName: String
     let replacing: String?
+    let fromLink: Bool
     let confirm: () -> Void
     let cancel: () -> Void
 
@@ -14,6 +15,10 @@ struct PairConfirmView: View {
                 Text(macName).font(.title.weight(.semibold))
             }
             Rule()
+            if fromLink {
+                Text("This came from a link, so continue only if you just scanned your own Mac's code.")
+                    .fontWeight(.semibold)
+            }
             Text("When you start the mic, your voice goes to this Mac. Only pair with a Mac you trust.")
             if let replacing {
                 Text("This replaces your pairing with \(replacing).").fontWeight(.semibold)

@@ -41,11 +41,41 @@ final class AppModelTests: XCTestCase {
         let (model, store, h) = make(.studio)
         await model.mic.start()
         model.handle(Pairing.laptop.url)
-        XCTAssertTrue(model.mic.isOn)
         model.confirmPairing()
         XCTAssertFalse(model.mic.isOn)
         XCTAssertFalse(h.capture.isRunning)
         XCTAssertEqual(store.saved, .laptop)
+    }
+
+    /// The confirm and error screens cover Mute and Stop, so the mic must not stay on behind them.
+    func testALinkThatOpensAScreenStopsTheMic() async throws {
+        for link in [Pairing.laptop.url, try XCTUnwrap(URL(string: "sidemic://pair?id=nope"))] {
+            let (model, store, h) = make(.studio)
+            await model.mic.start()
+            model.handle(link)
+            XCTAssertFalse(model.mic.isOn, link.host() ?? "")
+            XCTAssertFalse(h.capture.isRunning)
+            XCTAssertEqual(store.saved, .studio)
+        }
+    }
+
+    func testALinkToTheSameMacLeavesTheMicOn() async {
+        let (model, _, h) = make(.studio)
+        await model.mic.start()
+        model.handle(Pairing.studio.url)
+        XCTAssertTrue(model.mic.isOn)
+        XCTAssertTrue(h.capture.isRunning)
+    }
+
+    func testAPairingSaysWhetherItCameFromALink() async {
+        let (model, _, _) = make(.studio)
+        model.handle(Pairing.laptop.url)
+        XCTAssertTrue(model.isPendingFromLink)
+        model.cancelPairing()
+        await model.openScanner()
+        model.scanned(Pairing.laptop.url.absoluteString)
+        XCTAssertEqual(model.pendingPairing, .laptop)
+        XCTAssertFalse(model.isPendingFromLink)
     }
 
     func testSameMacLinkIsIgnored() {

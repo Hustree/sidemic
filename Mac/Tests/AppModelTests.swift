@@ -36,6 +36,40 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(Harness { $0.store.saveWorks = false }.model.keychainFailed)
     }
 
+    func testOncePairedTheCodeShowsOnlyWhenAsked() {
+        // What an install that has had an iPhone connect already remembers.
+        let h = Harness {
+            $0.store.saved = .generate(macName: "Studio Mac")
+            $0.history.hasConnected = true
+        }
+        XCTAssertEqual(h.model.state, .waiting)
+        XCTAssertFalse(h.model.showsCode)
+        h.model.isCodeRequested = true
+        XCTAssertTrue(h.model.showsCode)
+    }
+
+    func testAnAskedForCodeIsHiddenAgainWhenTheMenuOpensOrCloses() {
+        let h = Harness { $0.history.hasConnected = true; $0.store.saved = .generate(macName: "Studio Mac") }
+        h.model.isPanelVisible = true
+        h.model.isCodeRequested = true
+        h.model.isPanelVisible = true
+        XCTAssertTrue(h.model.showsCode, "the same news again changes nothing")
+        h.model.isPanelVisible = false
+        XCTAssertFalse(h.model.showsCode)
+        h.model.isCodeRequested = true
+        h.model.isPanelVisible = true
+        XCTAssertFalse(h.model.showsCode)
+    }
+
+    func testATemporaryCodeShowsWithoutAsking() {
+        let h = Harness {
+            $0.store.saved = .generate(macName: "Studio Mac")
+            $0.store.readWorks = false
+            $0.history.hasConnected = true
+        }
+        XCTAssertTrue(h.model.showsCode, "no iPhone has this code yet")
+    }
+
     func testPlaysOnlyWhileAnIPhoneIsConnected() {
         let h = Harness()
         h.server.onConnectedChange?(true)
@@ -111,6 +145,28 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(h.model.isConfirmingReset)
         old.onConnectedChange?(true)
         XCTAssertEqual(h.model.state, .notPaired, "late news from the old server is ignored")
+    }
+
+    func testRepeatedRefusalsWriteOneLine() {
+        let h = Harness()
+        for _ in 0..<500 { h.server.onEvent?(.refused("no audio in time")) }
+        XCTAssertEqual(h.log.lines.filter { $0.contains("refused") }.count, 1)
+    }
+
+    func testRefusalsAreCountedAndReportedOncePerMinute() {
+        var now = Date(timeIntervalSince1970: 0)
+        let log = FakeLog()
+        let refusals = RefusalLog(log: log, now: { now })
+        for _ in 0..<3 { refusals.refused("closed") }
+        now += 59
+        refusals.refused("closed")
+        XCTAssertEqual(log.lines, ["Device refused before any audio: closed"])
+        now += 1
+        refusals.refused("reset")
+        XCTAssertEqual(log.lines.last, "Device refused before any audio: reset (3 more not shown)")
+        now += 60
+        refusals.refused("reset")
+        XCTAssertEqual(log.lines.last, "Device refused before any audio: reset")
     }
 
     func testDisplayNameComesFromTheBuildSetting() {

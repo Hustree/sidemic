@@ -17,6 +17,8 @@ final class AppModel {
     private(set) var preferredName: String?
     private(set) var pendingPairing: Pairing?
     private(set) var problem: PairingProblem?
+    /// The waiting pairing came in as a link, not from the scanner in the app.
+    private(set) var isPendingFromLink = false
     var isShowingSettings = false
     private(set) var isShowingMicCheck = false
     /// Nil while the scanner is closed.
@@ -134,6 +136,7 @@ final class AppModel {
         scan = nil
         guard new != pairing else { return }
         pendingPairing = new
+        isPendingFromLink = false
         if pairing == nil { confirmPairing() }
     }
 
@@ -141,6 +144,8 @@ final class AppModel {
         scan = nil
         if isShowingMicCheck { closeMicCheck() }
         guard let new = Pairing(url: url) else {
+            // The error screen covers Mute and Stop.
+            mic.stop()
             isShowingSettings = false
             problem = .invalidLink
             return
@@ -150,8 +155,11 @@ final class AppModel {
         if isPairingUnreadable { readPairing() }
         guard !isPairingUnreadable else { return }
         guard new != pairing else { return }
+        // So does the confirm screen.
+        mic.stop()
         isShowingSettings = false
         pendingPairing = new
+        isPendingFromLink = true
     }
 
     func confirmPairing() {

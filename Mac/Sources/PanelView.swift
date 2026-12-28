@@ -41,9 +41,7 @@ struct PanelView: View {
             stateWord("Waiting", tally: .off)
             Text("Open \(AppName.display) on your iPhone and start the microphone. Both must be on the same Wi-Fi.")
                 .fixedSize(horizontal: false, vertical: true)
-            // Smaller than on first pairing: here the next step is the sentence above, not the code.
-            note("New iPhone? Tap Scan to connect in its \(AppName.display) app.")
-            PairingCode(url: model.pairing.url, side: 132)
+            requestedCode
         case .live, .muted:
             let muted = model.state == .muted
             stateWord(muted ? "Muted" : "Live", tally: muted ? .hollow : .solid)

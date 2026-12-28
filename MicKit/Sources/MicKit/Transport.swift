@@ -51,10 +51,21 @@ public final class MicServer {
     private let queue = DispatchQueue(label: "sidemic.server", qos: .userInteractive)
     private var listener: NWListener?
     private var active: NWConnection?
-    private var pending: [ObjectIdentifier: NWConnection] = [:]
+    /// Connections that have sent no audio yet, oldest first.
+    private var pending: [Pending] = []
     private var isStopped = true
+    private let maxPending: Int
+    private let headerTimeout: TimeInterval
 
-    public init(pairing: Pairing) { self.pairing = pairing }
+    public convenience init(pairing: Pairing) {
+        self.init(pairing: pairing, maxPending: 8, headerTimeout: 5)
+    }
+
+    init(pairing: Pairing, maxPending: Int, headerTimeout: TimeInterval) {
+        self.pairing = pairing
+        self.maxPending = maxPending
+        self.headerTimeout = headerTimeout
+    }
 
     public func start() {
         queue.async {
@@ -68,8 +79,8 @@ public final class MicServer {
             self.isStopped = true
             self.listener?.cancel()
             self.listener = nil
-            self.pending.values.forEach { $0.cancel() }
-            self.pending = [:]
+            self.pending.forEach { $0.connection.cancel() }
+            self.pending = []
             self.active?.cancel()
             self.active = nil
         }
@@ -107,12 +118,46 @@ public final class MicServer {
         }
     }
 
+    private struct Pending {
+        let connection: NWConnection
+        let host: String
+        /// The handshake is done, so the device holds the key.
+        var isReady = false
+    }
+
+    /// Which waiting connection makes room for a new one. Those without the key go before those with it, then the
+    /// address holding the most loses its oldest, so one noisy device cannot push out the iPhone.
+    static func victim(among waiting: [(host: String, isReady: Bool)]) -> Int? {
+        let unproven = waiting.indices.filter { !waiting[$0].isReady }
+        let candidates = unproven.isEmpty ? Array(waiting.indices) : unproven
+        let counts = candidates.reduce(into: [String: Int]()) { $0[waiting[$1].host, default: 0] += 1 }
+        let most = counts.values.max()
+        return candidates.first { counts[waiting[$0].host] == most }
+    }
+
+    private static func host(of connection: NWConnection) -> String {
+        if case .hostPort(let host, _) = connection.endpoint { return "\(host)" }
+        return "\(connection.endpoint)"
+    }
+
     private func accept(_ connection: NWConnection) {
-        pending[ObjectIdentifier(connection)] = connection
+        if pending.count >= maxPending,
+           let index = Self.victim(among: pending.map { (host: $0.host, isReady: $0.isReady) }) {
+            drop(pending[index].connection, "too many waiting connections")
+        }
+        pending.append(Pending(connection: connection, host: Self.host(of: connection)))
+        queue.asyncAfter(deadline: .now() + headerTimeout) { [weak self, weak connection] in
+            guard let self, let connection, self.pending.contains(where: { $0.connection === connection }) else { return }
+            self.drop(connection, "no audio in time")
+        }
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             guard let self, let connection else { return }
             switch state {
-            case .ready: self.receiveHeader(connection)
+            case .ready:
+                if let index = self.pending.firstIndex(where: { $0.connection === connection }) {
+                    self.pending[index].isReady = true
+                }
+                self.receiveHeader(connection)
             case .failed(let error): self.drop(connection, error.localizedDescription)
             case .cancelled: self.drop(connection, "cancelled")
             default: break
@@ -124,7 +169,7 @@ public final class MicServer {
     /// A connection takes over when its audio starts, not when it opens: an iPhone that retries can leave behind
     /// an open connection it will never use, and that one must not cut off the one in use.
     private func promote(_ connection: NWConnection) {
-        guard pending.removeValue(forKey: ObjectIdentifier(connection)) != nil else { return }
+        guard removePending(connection) else { return }
         let previous = active
         active = connection
         if let previous {
@@ -135,12 +180,18 @@ public final class MicServer {
     }
 
     private func drop(_ connection: NWConnection, _ reason: String) {
-        if pending.removeValue(forKey: ObjectIdentifier(connection)) != nil { onEvent?(.refused(reason)) }
+        if removePending(connection) { onEvent?(.refused(reason)) }
         connection.cancel()
         guard active === connection else { return }
         active = nil
         onEvent?(.ended(reason))
         onConnectedChange?(false)
+    }
+
+    private func removePending(_ connection: NWConnection) -> Bool {
+        guard let index = pending.firstIndex(where: { $0.connection === connection }) else { return false }
+        pending.remove(at: index)
+        return true
     }
 
     private func receiveHeader(_ connection: NWConnection) {

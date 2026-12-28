@@ -88,6 +88,8 @@ Code: `iOS/App/DesignSystem/Theme.swift` holds every colour value. `SourceRuleTe
 - **Tally bar** sits to the left of the state word and only exists for Live (solid) and Muted (outline).
 - **State words:** Off, Starting, Searching, Live, Muted, Lost, Paused, No Wi-Fi, No mic, Blocked, Testing, Not paired,
   Pair?, Bad code, Not saved, Scan, No camera.
+- **Links.** A pairing link that opens the confirm or error screen stops the mic first, because those screens cover Mute and
+  Stop. A confirm screen reached from a link says so and asks the user to continue only after scanning their own Mac.
 - **Controls.** The big key is Start mic, then Mute or Unmute (outlined while muted). Stop mic is a smaller framed button above it.
   When iOS access is off the key becomes Open Settings.
 - **accentText** (links) is the accent adjusted to 4.5:1, since 3:1 is not enough for body text.
@@ -95,6 +97,10 @@ Code: `iOS/App/DesignSystem/Theme.swift` holds every colour value. `SourceRuleTe
 - **Increase Contrast** makes secondaryText equal primaryText, darkens separators, and raises accent to 4.5:1 and accentText to 7:1.
 - **secondaryAccent** is not defined yet because no screen needs it. error uses the system destructive role; warning is system orange.
 - Orange light is #B35000 and pink light is #BE2C6A.
+
+### Mac pairing code
+- The code holds the key. It shows by itself only until an iPhone has connected once. After that the panel and the window show it
+  only when asked, and it is hidden again the next time the menu opens or closes, so a shared screen does not give it away.
 
 ### Mac microphone prompt
 - When the iPhone goes live, a small panel at the top right asks before the Mac's input changes. It never takes the keyboard from the app in use.
