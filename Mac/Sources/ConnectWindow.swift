@@ -20,15 +20,21 @@ struct ConnectView: View {
                     Spacer()
                     Button("Done", action: done).keyboardShortcut(.cancelAction)
                 }
+            } else if model.hasConnected && !model.isCodeRequested {
+                heading("Waiting")
+                Text("Open \(AppName.display) on your iPhone and start the microphone. Both must be on the same Wi-Fi.")
+                attention
+                HStack {
+                    Button("Show pairing code") { model.isCodeRequested = true }
+                    Spacer()
+                    Button("Done", action: done).keyboardShortcut(.cancelAction)
+                }
             } else {
                 heading("Scan to connect")
                 Text("Open \(AppName.display) on your iPhone, tap Scan to connect and point it at this code.")
                 PairingCode(url: model.pairing.url, side: 288)
                 note("Then start the mic on your iPhone. Keep both on the same Wi-Fi.")
-                if model.state.needsAttention {
-                    Label("Click \(AppName.display) in the menu bar to fix a problem.",
-                          systemImage: "exclamationmark.triangle.fill")
-                }
+                attention
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -36,6 +42,13 @@ struct ConnectView: View {
         .frame(width: 360, alignment: .leading)
         .foregroundStyle(theme.primaryText)
         .background(theme.primaryBackground)
+    }
+
+    @ViewBuilder private var attention: some View {
+        if model.state.needsAttention {
+            Label("Click \(AppName.display) in the menu bar to fix a problem.",
+                  systemImage: "exclamationmark.triangle.fill")
+        }
     }
 
     private func heading(_ text: String) -> some View {
@@ -59,6 +72,7 @@ final class ConnectWindow {
     func show() {
         let window = window ?? make()
         self.window = window
+        model.isCodeRequested = false
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }

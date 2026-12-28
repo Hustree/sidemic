@@ -48,7 +48,16 @@ final class PanelImageTests: XCTestCase {
         let cases: [(String, Harness)] = [
             ("connect", harness()),
             ("connect-attention", harness(configure: { $0.output.hasDevice = false })),
-            ("connect-done", harness(then: { $0.server.onConnectedChange?(true) }))]
+            ("connect-done", harness(then: { $0.server.onConnectedChange?(true) })),
+            ("connect-again", harness(then: {
+                $0.server.onConnectedChange?(true)
+                $0.server.onConnectedChange?(false)
+            })),
+            ("connect-asked", harness(then: {
+                $0.server.onConnectedChange?(true)
+                $0.server.onConnectedChange?(false)
+                $0.model.isCodeRequested = true
+            }))]
         for (name, h) in cases {
             for scheme in [ColorScheme.light, .dark] {
                 let image = try XCTUnwrap(render(ConnectView(model: h.model, done: {}), scheme), name)
@@ -57,7 +66,8 @@ final class PanelImageTests: XCTestCase {
                     try png?.write(to: folder.appendingPathComponent("\(name)-\(scheme == .dark ? "dark" : "light").png"))
                 }
                 let payload = decode(image).flatMap(URL.init(string:)).flatMap(Pairing.init(url:))
-                XCTAssertEqual(payload, h.model.isConnected ? nil : h.model.pairing, name)
+                let isHidden = name == "connect-done" || name == "connect-again"
+                XCTAssertEqual(payload, isHidden ? nil : h.model.pairing, name)
             }
         }
     }

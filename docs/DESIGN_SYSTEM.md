@@ -96,6 +96,10 @@ Code: `iOS/App/DesignSystem/Theme.swift` holds every colour value. `SourceRuleTe
 - **secondaryAccent** is not defined yet because no screen needs it. error uses the system destructive role; warning is system orange.
 - Orange light is #B35000 and pink light is #BE2C6A.
 
+### Mac pairing code
+- The code holds the key. It shows by itself only until an iPhone has connected once. After that the panel and the window show it
+  only when asked, and it is hidden again the next time the menu opens or closes, so a shared screen does not give it away.
+
 ### Mac microphone prompt
 - When the iPhone goes live, a small panel at the top right asks before the Mac's input changes. It never takes the keyboard from the app in use.
 - "Don't ask again" makes it automatic. Then a note says what happened, with Undo, and leaves after 6 seconds.

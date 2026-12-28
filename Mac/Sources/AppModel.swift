@@ -36,8 +36,8 @@ enum PanelState: Equatable {
         }
     }
 
-    /// States where the pairing code is on screen without being asked for.
-    var showsCodeByDefault: Bool { self == .notPaired || self == .waiting }
+    /// The pairing code holds the key, so only first-time setup puts it on screen without being asked.
+    var showsCodeByDefault: Bool { self == .notPaired }
 }
 
 @MainActor @Observable
@@ -51,7 +51,10 @@ final class AppModel {
     private(set) var hasConnected: Bool
     var isCodeRequested = false
     var isConfirmingReset = false
-    var isPanelVisible = false
+    /// A code that was asked for does not stay up for the next time the menu opens.
+    var isPanelVisible = false {
+        didSet { if isPanelVisible != oldValue { isCodeRequested = false } }
+    }
 
     let input: InputSwitcher
     let log: EventLogging
@@ -99,6 +102,8 @@ final class AppModel {
             // Leave the saved pairing alone: this code lasts until the app quits, and the real one is tried again next time.
             pairing = .generate(macName: computerName())
             keychainFailed = true
+            // No iPhone has this code, so it shows without asking.
+            hasConnected = false
         }
     }
 

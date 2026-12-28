@@ -36,6 +36,40 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(Harness { $0.store.saveWorks = false }.model.keychainFailed)
     }
 
+    func testOncePairedTheCodeShowsOnlyWhenAsked() {
+        // What an install that has had an iPhone connect already remembers.
+        let h = Harness {
+            $0.store.saved = .generate(macName: "Studio Mac")
+            $0.history.hasConnected = true
+        }
+        XCTAssertEqual(h.model.state, .waiting)
+        XCTAssertFalse(h.model.showsCode)
+        h.model.isCodeRequested = true
+        XCTAssertTrue(h.model.showsCode)
+    }
+
+    func testAnAskedForCodeIsHiddenAgainWhenTheMenuOpensOrCloses() {
+        let h = Harness { $0.history.hasConnected = true; $0.store.saved = .generate(macName: "Studio Mac") }
+        h.model.isPanelVisible = true
+        h.model.isCodeRequested = true
+        h.model.isPanelVisible = true
+        XCTAssertTrue(h.model.showsCode, "the same news again changes nothing")
+        h.model.isPanelVisible = false
+        XCTAssertFalse(h.model.showsCode)
+        h.model.isCodeRequested = true
+        h.model.isPanelVisible = true
+        XCTAssertFalse(h.model.showsCode)
+    }
+
+    func testATemporaryCodeShowsWithoutAsking() {
+        let h = Harness {
+            $0.store.saved = .generate(macName: "Studio Mac")
+            $0.store.readWorks = false
+            $0.history.hasConnected = true
+        }
+        XCTAssertTrue(h.model.showsCode, "no iPhone has this code yet")
+    }
+
     func testPlaysOnlyWhileAnIPhoneIsConnected() {
         let h = Harness()
         h.server.onConnectedChange?(true)
