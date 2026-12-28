@@ -136,4 +136,85 @@ final class MicKitTests: XCTestCase {
         server.onConnectedChange = nil
         idle.cancel(); client.stop(); server.stop()
     }
+
+    func testAConnectionWithoutAudioIsClosedAfterTheDeadline() {
+        let pairing = Pairing.generate(macName: "Test")
+        let server = MicServer(pairing: pairing, maxPending: 8, headerTimeout: 1)
+        server.start()
+        let closed = expectation(description: "closed by the Mac")
+        let idle = silentConnection(to: pairing) { closed.fulfill() }
+        wait(for: [closed], timeout: 10)
+        idle.cancel(); server.stop()
+    }
+
+    func testWaitingConnectionsAreCapped() {
+        let pairing = Pairing.generate(macName: "Test")
+        let server = MicServer(pairing: pairing, maxPending: 4, headerTimeout: 60)
+        server.start()
+        let closed = expectation(description: "extras closed")
+        closed.expectedFulfillmentCount = 8
+        closed.assertForOverFulfill = false
+        let idle = (0..<12).map { _ in silentConnection(to: pairing) { closed.fulfill() } }
+        wait(for: [closed], timeout: 10)
+        idle.forEach { $0.cancel() }
+        server.stop()
+    }
+
+    func testPairedClientStillConnectsDuringAFlood() {
+        let pairing = Pairing.generate(macName: "Test")
+        let server = MicServer(pairing: pairing, maxPending: 8, headerTimeout: 60)
+        let client = MicClient(pairing: pairing)
+        let packet = AudioPacket(isMuted: false, sampleRate: 48_000, samples: [1, 2, 3])
+        server.start()
+        var idle = (0..<40).map { _ in silentConnection(to: pairing) {} }
+        // More keep arriving while the iPhone connects.
+        let flood = DispatchSource.makeTimerSource(queue: .main)
+        flood.schedule(deadline: .now(), repeating: .milliseconds(50))
+        flood.setEventHandler { idle.append(self.silentConnection(to: pairing) {}) }
+        flood.resume()
+        let streaming = expectation(description: "streaming")
+        streaming.assertForOverFulfill = false
+        server.onPacket = { _ in streaming.fulfill() }
+        client.onStateChange = { if $0 == .connected { client.send(packet) } }
+        client.start()
+        wait(for: [streaming], timeout: 15)
+        flood.cancel()
+        client.stop(); server.stop()
+        idle.forEach { $0.cancel() }
+    }
+
+    func testTheCrowdedAddressLosesItsOldestConnectionFirst() {
+        func victim(_ list: [(String, Bool)]) -> Int? {
+            MicServer.victim(among: list.map { (host: $0.0, isReady: $0.1) })
+        }
+        XCTAssertNil(victim([]))
+        XCTAssertEqual(victim([("phone", false), ("other", false), ("other", false)]), 1)
+        XCTAssertEqual(victim([("a", false), ("b", false)]), 0, "a tie goes to the oldest")
+        XCTAssertEqual(
+            victim([("phone", true), ("phone", true), ("other", false)]), 2,
+            "a device that has proved the key outlasts one that has not")
+        XCTAssertEqual(victim([("phone", true), ("phone", true)]), 0)
+    }
+
+    /// Reaches the Mac but never says anything, not even the handshake.
+    private func silentConnection(to pairing: Pairing, closed: @escaping () -> Void) -> NWConnection {
+        let connection = NWConnection(
+            to: .service(name: pairing.macID, type: MicTransport.serviceType, domain: "local.", interface: nil),
+            using: .tcp)
+        var isOver = false
+        let finish = {
+            if !isOver { closed() }
+            isOver = true
+        }
+        connection.stateUpdateHandler = { [weak connection] state in
+            switch state {
+            case .ready:
+                connection?.receive(minimumIncompleteLength: 1, maximumLength: 1) { _, _, _, _ in finish() }
+            case .failed: finish()
+            default: break
+            }
+        }
+        connection.start(queue: .main)
+        return connection
+    }
 }
