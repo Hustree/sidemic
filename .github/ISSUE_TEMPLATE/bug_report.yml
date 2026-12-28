@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in SideMic does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post a screenshot or photo of the pairing code, and never paste the pairing link or key.**
+        Anyone who has it can connect to your Mac. If you already shared it, make a new code on your Mac.
+
+        Security problems do not belong here. Use **Report a vulnerability** on the Security tab.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw.
+    validations:
+      required: true
+  - type: input
+    id: ios
+    attributes:
+      label: iPhone model and iOS version
+      placeholder: iPhone 15, iOS 26.5
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: Mac model and macOS version
+      placeholder: MacBook Air M2, macOS 26.5
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SideMic versions
+      placeholder: Mac 1.1.0, iPhone 1.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Mac log
+      description: |
+        Mac app 1.1.0 and later keeps a log at ~/Library/Logs/SideMic/SideMic.log
+        (in Finder: Go, then Go to Folder). Paste the lines from around the time of the problem.
+        Read them before you post. Older versions have no log: say so.
+      render: text
+    validations:
+      required: true

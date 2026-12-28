@@ -1,0 +1,81 @@
+name: CI
+
+# Pushes to main and pull requests only. Nothing runs on a schedule.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Change this and the simulator below together, when the runner image drops them.
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  SIMULATOR: platform=iOS Simulator,name=iPhone 17,OS=26.5
+  XCODEGEN_VERSION: 2.44.1
+  XCODEGEN_SHA256: a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73
+
+jobs:
+  mickit:
+    name: MicKit tests
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift test --package-path MicKit
+
+  driver:
+    name: Driver build and test
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cmake -S Driver -B build/driver -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/driver --parallel
+      - run: ctest --test-dir build/driver --output-on-failure
+
+  mac:
+    name: Mac app tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &xcodegen
+        name: Install XcodeGen
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - run: xcodegen generate
+        working-directory: Mac
+      - run: >-
+          xcodebuild test -project Mac/SideMicMac.xcodeproj -scheme SideMicMac
+          -destination platform=macOS -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO
+
+  ios:
+    name: iOS simulator tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *xcodegen
+      - run: xcodegen generate
+        working-directory: iOS
+      - run: >-
+          xcodebuild test -project iOS/SideMic.xcodeproj -scheme SideMic
+          -destination "$SIMULATOR" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO
