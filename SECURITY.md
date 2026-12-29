@@ -16,7 +16,7 @@ Problems in iOS, macOS or libASPL itself belong with their owners, though a note
 
 ## Supported versions
 
-Fixes land on `main` first, then in the next release. Older releases are not patched. The published 1.0.0 Mac app and 1.0 iPhone app do not have the changes listed in the [README](README.md#versions) yet.
+Fixes land on `main` first, then in the next release. Older releases are not patched. The [README](README.md#versions) lists what changed in Mac 1.1.1 and iPhone 1.0.1. If you have the Mac app 1.0.0, please update.
 
 ## Known limits
 

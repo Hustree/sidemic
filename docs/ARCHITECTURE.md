@@ -1,6 +1,6 @@
 # Architecture
 
-This describes `main`. The published Mac installer (tag `v1.0.0`) is older: see [Versions](../README.md#versions).
+This describes `main`. The published Mac installer is tag `v1.1.1`: see [Versions](../README.md#versions).
 
 ## Parts
 

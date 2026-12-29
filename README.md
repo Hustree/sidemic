@@ -17,18 +17,22 @@ To check a download before you run it, see [docs/VERIFY.md](docs/VERIFY.md). Set
 
 ## Versions
 
-The published Mac installer is 1.0.0 (tag `v1.0.0`). The `main` branch is newer (Mac app 1.1.1, iPhone app 1.0.1). These are in `main` and **not** in the 1.0.0 download:
+The published Mac installer is 1.1.1 (tag `v1.1.1`). iPhone app 1.0.1 is tag `ios-v1.0.1`, and reaches the App Store after Apple's review.
+
+New on the Mac since 1.0.0:
 
 - Asking to switch the Mac's sound input to SideMic, switching it, and putting the old one back ([InputSwitcher.swift](Mac/Sources/InputSwitcher.swift)).
 - The log file and the Show log button ([EventLog.swift](Mac/Sources/EventLog.swift)).
 - Starting the audio engine once with silence when the app opens, so the first words are not lost ([AudioOutput.swift](Mac/Sources/AudioOutput.swift)).
 - Hiding the pairing code once an iPhone has connected, until you ask for it ([PanelView.swift](Mac/Sources/PanelView.swift)).
 - Closing connections that do not prove within 5 seconds that they hold the key, and keeping at most 8 waiting ([Transport.swift](MicKit/Sources/MicKit/Transport.swift)).
-- On the iPhone: saying when a pairing came from a link, and stopping the microphone when a link opens that screen ([PairConfirmView.swift](iOS/App/Features/Pairing/PairConfirmView.swift)).
-- Guarding the capture and connection callbacks against a data race between threads.
 - Shipping the Apple licence notices inside the driver, and leaving build folder names out of the Mac app.
 
-With 1.0.0, choose SideMic as the microphone yourself. To read the code behind the download, check out `v1.0.0`.
+New on the iPhone since 1.0:
+
+- Saying when a pairing came from a link, and stopping the microphone when a link opens that screen ([PairConfirmView.swift](iOS/App/Features/Pairing/PairConfirmView.swift)).
+- Guarding the capture and connection callbacks against a data race between threads.
+- Starting over after 8 seconds when a connection gets stuck before it opens, such as when something else on the network floods the Mac ([Transport.swift](MicKit/Sources/MicKit/Transport.swift)).
 
 ## How it works
 
@@ -73,7 +77,7 @@ It can miss things or be wrong, so ask for file names and line numbers and look 
 - **Other Mac apps can also speak.** The device has an output side (that is how SideMic feeds it), so any app that plays into it is heard on the SideMic microphone.
 - **Your network can see that SideMic is there.** The Bonjour service is named with a random ID, but its records also carry your Mac's network name. Traffic timing is visible.
 - **Not independently audited.**
-- **A signed download cannot match your own build byte for byte.** Signing and timestamps change the files, and Apple processes App Store builds. For the Mac installer, [docs/VERIFY.md](docs/VERIFY.md) shows how close 1.0.0 comes once signatures are removed. There is no such comparison for the iPhone app.
+- **A signed download cannot match your own build byte for byte.** Signing and timestamps change the files, and Apple processes App Store builds. For the Mac installer, [docs/VERIFY.md](docs/VERIFY.md) shows how close 1.1.1 comes once signatures are removed. There is no such comparison for the iPhone app.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 

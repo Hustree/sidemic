@@ -12,9 +12,9 @@ pkgutil --check-signature SideMic.pkg
 spctl --assess --type install -vv SideMic.pkg
 ```
 
-For SideMic 1.0.0 you should see:
+For SideMic 1.1.1 you should see:
 
-- the SHA-256 `cc6f1662f9f6e3a09e333f5fa2cae5cb574e3563fa06078b9a9495ecc0105077`
+- the SHA-256 `d3095ce5064f5e7759bbd7c03f0dc61e1ee1e7ff5960197f6acfe4701d0fe596`
 - `Developer ID Installer: Joshua Bascos (428N8D5227)`
 - `accepted` and `source=Notarized Developer ID`
 
@@ -79,11 +79,11 @@ The audio driver runs inside Core Audio, not inside the app, so these commands d
 
 ## Compare with the source
 
-You can build 1.0.0 yourself and compare. You need Xcode, XcodeGen and CMake. The driver build downloads
+You can build 1.1.1 yourself and compare. You need Xcode, XcodeGen and CMake. The driver build downloads
 [libASPL](https://github.com/gavv/libASPL) at a fixed commit.
 
 ```sh
-git checkout v1.0.0
+git checkout v1.1.1
 scripts/build-mac.sh   # builds and tests, signs with no identity, installs nothing
 
 pkgutil --expand-full ~/Downloads/SideMic.pkg build/published
@@ -97,7 +97,7 @@ for f in Applications/SideMic.app Library/Audio/Plug-Ins/HAL/SideMic.driver; do
       if [ $side = pub ]; then from="$pub"; else from="$own"; fi
       lipo "$from/$f/Contents/MacOS/SideMic" -thin $arch -output build/compare/$side
       codesign --remove-signature build/compare/$side
-      strip -S build/compare/$side   # drop debug entries, which hold folder names
+      strip -S build/compare/$side   # drop debug entries, if any
     done
     echo "$f $arch differing bytes: $(cmp -l build/compare/pub build/compare/own | wc -l)"
   done
@@ -108,23 +108,21 @@ done
 
 ### What we measured
 
-Built from the 1.0.0 source on the same Mac and tools as the release (macOS 27.3, Xcode 27.3 build 27C47),
+Built from the 1.1.1 source on the same Mac and tools as the release (macOS 27.3, Xcode 27.3 build 27C47),
 in a different folder:
 
 | What | Result |
 |---|---|
-| `Info.plist` (with version numbers), `PkgInfo`, icon, `Assets.car`, libASPL licence | identical |
-| Linked libraries, symbol names, text strings, disassembled code | identical |
+| `Info.plist` (with version numbers), `PkgInfo`, icon, `Assets.car`, libASPL and Apple licences | identical |
+| Disassembled code | identical |
 | Driver program, both architectures, after the steps above | identical, 0 bytes differ |
-| App program, both architectures, after the steps above | 15 or 16 bytes differ: the build's UUID |
+| App program, both architectures, after the steps above | 16 bytes differ: the build's UUID |
 
 ### What cannot match
 
 - The `.pkg` file and the signed programs. A signature and its timestamp are made with a private key, so your
   build will never have the same SHA-256.
 - The app's UUID, a build ID that differed between our builds.
-- Debug entries in the app program. The published app still carries them, including the folder paths of the
-  Mac that built it. Yours will carry your own.
 - With another Xcode, macOS SDK or CMake version, the compiled code can differ much more. We have not
   measured that. A difference then is not proof of tampering, and only the source can be judged.
 

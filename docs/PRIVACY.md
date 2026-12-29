@@ -1,6 +1,6 @@
 # SideMic Privacy Policy
 
-Last updated: 29 December 2026
+Last updated: 1 January 2027
 Publisher: Joshua Bascos
 
 SideMic turns your iPhone into a microphone for your Mac. We do not collect any data from the SideMic apps.
@@ -23,7 +23,7 @@ Pairing saves your Mac's name, a random ID and an encryption key in the Keychain
 
 If you tell SideMic what to call you, that name and your appearance choices stay in the app's settings on your iPhone. They are not sent to your Mac or to us. You can change or clear the name in Settings.
 
-The next version of the Mac app, not released yet, keeps a small log on your Mac to help find problems: when an iPhone connected, how long it stayed, when it was muted, whether any sound arrived, when the Mac's microphone was switched, app and macOS versions, and any errors. It never holds audio, the pairing key, or the names of your devices. It is not sent anywhere unless you choose to send it to us. It also remembers which microphone your Mac was using, so it can switch back to it.
+The Mac app, from version 1.1.1, keeps a small log on your Mac to help find problems: when an iPhone connected, how long it stayed, when it was muted, whether any sound arrived, when the Mac's microphone was switched, app and macOS versions, and any errors. It never holds audio, the pairing key, or the names of your devices. It is not sent anywhere unless you choose to send it to us. It also remembers which microphone your Mac was using, so it can switch back to it.
 
 ## Accounts, analytics and tracking
 
@@ -35,7 +35,7 @@ If you choose to share diagnostics with developers, or use a TestFlight beta, Ap
 
 ## Keeping and deleting
 
-We hold no data from the apps, so there is nothing for us to delete. To remove the pairing, tap Unpair in the app's Settings before deleting it. On the Mac, the pairing and settings stay until you delete them: the steps are in the README at https://github.com/Hustree/sidemic#uninstall. The log of the next version is in your Library folder, under Logs, SideMic, and you can delete it at any time. You can turn off Microphone, Local Network or Camera access at any time in Settings. If you write to support, we keep the message only as long as needed to help you, and delete it if you ask.
+We hold no data from the apps, so there is nothing for us to delete. To remove the pairing, tap Unpair in the app's Settings before deleting it. On the Mac, the pairing, settings and log stay until you delete them: the steps are in the README at https://github.com/Hustree/sidemic#uninstall. The log is in your Library folder, under Logs, SideMic, and you can delete it at any time. You can turn off Microphone, Local Network or Camera access at any time in Settings. If you write to support, we keep the message only as long as needed to help you, and delete it if you ask.
 
 ## Children
 

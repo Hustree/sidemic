@@ -1,2 +1,3 @@
 # SHA-256 of each published installer: sum, version, file name.
+d3095ce5064f5e7759bbd7c03f0dc61e1ee1e7ff5960197f6acfe4701d0fe596  1.1.1  SideMic.pkg
 cc6f1662f9f6e3a09e333f5fa2cae5cb574e3563fa06078b9a9495ecc0105077  1.0.0  SideMic.pkg
