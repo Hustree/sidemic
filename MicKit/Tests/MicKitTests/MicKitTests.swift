@@ -261,6 +261,32 @@ final class MicKitTests: XCTestCase {
         open.forEach { $0.cancel() }
     }
 
+    func testAnOpenConnectionOutlastsTheConnectTimeout() {
+        let pairing = Pairing.generate(macName: "Test")
+        let server = MicServer(pairing: pairing)
+        let client = MicClient(pairing: pairing, connectTimeout: 3)
+        let connected = expectation(description: "connected")
+        connected.assertForOverFulfill = false
+        let dropped = expectation(description: "dropped")
+        dropped.isInverted = true
+        var wasConnected = false
+        client.onStateChange = {
+            if $0 == .connected {
+                wasConnected = true
+                connected.fulfill()
+            } else if wasConnected {
+                dropped.fulfill()
+            }
+        }
+        server.start()
+        client.start()
+        wait(for: [connected], timeout: 15)
+        wait(for: [dropped], timeout: 4)
+        client.onStateChange = nil
+        client.stop()
+        server.stop()
+    }
+
     func testTheCrowdedAddressLosesItsOldestConnectionFirst() {
         func victim(_ list: [(String, Bool)]) -> Int? {
             MicServer.victim(among: list.map { (host: $0.0, isReady: $0.1) })
