@@ -236,6 +236,31 @@ final class MicKitTests: XCTestCase {
         idle.forEach { $0.cancel() }
     }
 
+    func testAConnectionThatNeverFinishesIsTriedAgain() throws {
+        let pairing = Pairing.generate(macName: "Test")
+        // Takes connections but never answers the handshake.
+        let listener = try NWListener(using: .tcp)
+        listener.service = NWListener.Service(name: pairing.macID, type: MicTransport.serviceType)
+        let laterAttempt = expectation(description: "another attempt")
+        laterAttempt.assertForOverFulfill = false
+        var open: [NWConnection] = []
+        var first: Date?
+        listener.newConnectionHandler = {
+            open.append($0)
+            $0.start(queue: .main)
+            // One attempt tries each of the Mac's addresses, which takes about 6 seconds, and then goes quiet.
+            if let first, Date().timeIntervalSince(first) > 10 { laterAttempt.fulfill() }
+            first = first ?? Date()
+        }
+        listener.start(queue: .main)
+        let client = MicClient(pairing: pairing, connectTimeout: 2)
+        client.start()
+        wait(for: [laterAttempt], timeout: 20)
+        client.stop()
+        listener.cancel()
+        open.forEach { $0.cancel() }
+    }
+
     func testTheCrowdedAddressLosesItsOldestConnectionFirst() {
         func victim(_ list: [(String, Bool)]) -> Int? {
             MicServer.victim(among: list.map { (host: $0.0, isReady: $0.1) })

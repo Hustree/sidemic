@@ -267,7 +267,15 @@ public final class MicClient {
     }
     private var pathMonitor: NWPathMonitor?
 
-    public init(pairing: Pairing) { self.pairing = pairing }
+    private let connectTimeout: TimeInterval
+
+    /// Long enough for one attempt to find the Mac and try each of its addresses.
+    public convenience init(pairing: Pairing) { self.init(pairing: pairing, connectTimeout: 8) }
+
+    init(pairing: Pairing, connectTimeout: TimeInterval) {
+        self.pairing = pairing
+        self.connectTimeout = connectTimeout
+    }
 
     public func start() {
         queue.async {
@@ -325,6 +333,11 @@ public final class MicClient {
             }
         }
         connection.start(queue: queue)
+        // A connection the Mac closes during the handshake can stay in `preparing` for good, with no error.
+        queue.asyncAfter(deadline: .now() + connectTimeout) { [weak self, weak connection] in
+            guard let self, let connection, self.state == .searching else { return }
+            self.reconnect(after: connection)
+        }
     }
 
     static func problem(isDenied: Bool, interfaces: [NWInterface.InterfaceType]?) -> Problem? {
