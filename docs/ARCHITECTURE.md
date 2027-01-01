@@ -84,7 +84,7 @@ The Mac app does not talk to the driver directly. It plays into it like any audi
 
 ## Mac input switching
 
-`main` only. [InputSwitcher](../Mac/Sources/InputSwitcher.swift) can set the system default input to SideMic while the iPhone is sending: ask (the default), automatic, or off. It restores the earlier input 5 seconds after the audio stops, and leaves alone a microphone you picked by hand.
+[InputSwitcher](../Mac/Sources/InputSwitcher.swift) can set the system default input to SideMic while the iPhone is sending: ask (the default), automatic, or off. It restores the earlier input 5 seconds after the audio stops, and leaves alone a microphone you picked by hand.
 
 ## Choices and trade-offs
 

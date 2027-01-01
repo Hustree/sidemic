@@ -29,7 +29,7 @@ Run the SideMic installer on your Mac, then open SideMic. It shows a code. Open 
 
 **The Mac does not switch to SideMic.** Click SideMic in the menu bar and look under When your iPhone connects. Choose Ask to switch or Switch automatically.
 
-**There is no switch question or Show log button.** You have Mac app 1.0.0. Download the installer again and run it: your pairing stays.
+**There is no Show log button.** You have Mac app 1.0.0. Download the installer again and run it: your pairing stays.
 
 **Something else.** Click SideMic in the menu bar, then Show log, and send us that file. It lists connections and errors, never audio.
 
